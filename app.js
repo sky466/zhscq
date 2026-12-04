@@ -20,11 +20,12 @@ let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNa
 let chineseCategories = {};
 let pinyinMap = {};
 let charData = {};
+let nameCharData = { chars: {}, surnames: {} };
 const STYLE_KEYS = ['cute', 'cool', 'classic', 'neutral', 'funny'];
 let currentResults = [];
 
 const recentlyUsed = {};
-const RECENT_LIST_SIZE = 5;
+const RECENT_LIST_SIZE = 30;
 
 const $ = id => document.getElementById(id);
 const dom = {
@@ -54,6 +55,7 @@ const dom = {
     // Name options
     nameMaleCheckbox: $('name-male'), nameFemaleCheckbox: $('name-female'),
     nameSingleCheckbox: $('name-single'), nameDoubleCheckbox: $('name-double'),
+    nameCraftCheckbox: $('name-craft'),
     customFamilyNameInput: $('custom-family-name'),
     nameBatchCountInput: $('name-batch-count'),
     nameBatchGenerateBtn: $('name-batch-generate'),
@@ -212,6 +214,16 @@ async function loadWordLibraries() {
         }
     } catch (e) {
         console.error('字根数据加载失败:', e);
+    }
+    // 造名字根数据（名字用字 -> 性别倾向/声调/语义组 + 姓氏声调），加载失败时造名自动回退
+    try {
+        const r = await fetch('name-char-data.json');
+        if (r.ok) {
+            const data = await r.json();
+            if (data && data.chars) nameCharData = data;
+        }
+    } catch (e) {
+        console.error('造名数据加载失败:', e);
     }
 }
 
@@ -549,6 +561,55 @@ function generatePassword() {
     return chars.join('');
 }
 
+// ===== 造名引擎（离线）：按性别倾向/声调平仄/语义组拼出新名字 =====
+const NAME_CRAFT_BAD = new Set('断决绝杀亡丧病死残缺孤独瑁');
+function craftGivenName(genderType, length, familyName) {
+    const chars = nameCharData.chars || {};
+    const all = Object.keys(chars);
+    if (!all.length) return null;
+    const want = genderType === 'male' ? 'm' : 'f';
+    const pool = all.filter(ch => (chars[ch].g === want || chars[ch].g === 'n') && !NAME_CRAFT_BAD.has(ch));
+    if (pool.length < 2) return null;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const isPing = t => t === 1 || t === 2;
+    const surnameTone = (nameCharData.surnames && nameCharData.surnames[familyName])
+        ? nameCharData.surnames[familyName].t
+        : (chars[familyName] ? chars[familyName].t : null);
+    const recent = recentlyUsed[genderType] || [];
+    const register = value => {
+        if (!recentlyUsed[genderType]) recentlyUsed[genderType] = [];
+        recentlyUsed[genderType].unshift(value);
+        if (recentlyUsed[genderType].length > RECENT_LIST_SIZE) recentlyUsed[genderType].pop();
+    };
+
+    if (length === 1) {
+        for (let i = 0; i < 25; i++) {
+            const ch = pick(pool);
+            if (recent.includes(ch)) continue;
+            if (surnameTone !== null && chars[ch].t === surnameTone && i < 18) continue; // 优先与姓不同调
+            register(ch);
+            return ch;
+        }
+        return pick(pool);
+    }
+    for (let attempt = 0; attempt < 60; attempt++) {
+        const c1 = pick(pool);
+        const c2 = pick(pool);
+        if (c2 === c1) continue;
+        const t1 = chars[c1].t, t2 = chars[c2].t;
+        if (surnameTone !== null && t1 === surnameTone && t2 === surnameTone) continue; // 三字同调淘汰
+        const g1 = chars[c1].grp, g2 = chars[c2].grp;
+        const grouped = g1 && g2 && (g1 === g2 || (CRAFT_GROUP_COMPAT[g1] || []).includes(g2) || g1 === 'jade' || g2 === 'jade' || g1 === 'virtue' || g2 === 'virtue');
+        const candidate = c1 + c2;
+        if (recent.includes(candidate)) continue;
+        if (grouped || isPing(t1) !== isPing(t2) || attempt > 40) {
+            register(candidate);
+            return candidate;
+        }
+    }
+    return null;
+}
+
 function generateRandomNameString() {
     const maleChecked = dom.nameMaleCheckbox.checked;
     const femaleChecked = dom.nameFemaleCheckbox.checked;
@@ -579,9 +640,12 @@ function generateRandomNameString() {
     const familyName = customFamily || getUniqueRandomWord(familyNames, 'family');
     let givenName = '';
 
-    if (length === 1) {
+    if (dom.nameCraftCheckbox && dom.nameCraftCheckbox.checked) {
+        givenName = craftGivenName(genderType, length, familyName) ?? '';
+    }
+    if (!givenName && length === 1) {
         givenName = getUniqueRandomWord(nameList, genderType);
-    } else {
+    } else if (!givenName) {
         const name1 = getUniqueRandomWord(nameList, genderType);
         let name2 = getUniqueRandomWord(nameList, genderType);
         let guard = 0;
