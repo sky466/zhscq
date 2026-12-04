@@ -857,7 +857,13 @@ function scoreName(full) {
 
 function showScore(text) {
     if (!dom.scoreModal || !dom.scoreContent) return;
-    const parts = text.includes(' / ') ? text.split(' / ').map(s => s.trim()).filter(Boolean) : [text];
+    const rawParts = text.includes(' / ') ? text.split(' / ').map(s => s.trim()).filter(Boolean) : [text];
+    // 测评只针对中文：剥离数字/符号/英文后再评，无中文则提示不开弹窗
+    const parts = rawParts.map(p => p.replace(/[^一-鿿]/g, '')).filter(Boolean);
+    if (!parts.length) {
+        showNotification('测评仅支持中文内容', 'error');
+        return;
+    }
     dom.scoreContent.textContent = '';
     parts.forEach(p => {
         const r = scoreName(p);
