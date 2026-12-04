@@ -13,7 +13,7 @@ const DEFAULT_ENGLISH_WORDS = ["alpha", "bravo", "charlie", "delta", "echo", "fo
 const DEFAULT_FAMILY_NAMES = ['赵', '钱', '孙', '李', '周', '吴', '郑', '王', '张', '陈', '刘', '杨'];
 const DEFAULT_MALE_NAMES = ['伟', '强', '磊', '军', '勇', '杰', '涛', '明', '博', '宇', '豪', '轩'];
 const DEFAULT_FEMALE_NAMES = ['芳', '秀', '娜', '静', '丽', '敏', '艳', '萍', '婷', '雪', '梅', '琳'];
-const PLACEHOLDER_TEXT = '生成结果将显示在此处';
+const PLACEHOLDER_TEXT = '生成结果将显示在此处（生成后点击任意一行可测评）';
 const MAX_BATCH = 50;
 
 let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [];
