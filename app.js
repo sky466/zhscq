@@ -19,6 +19,7 @@ const MAX_BATCH = 50;
 let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [];
 let chineseCategories = {};
 let pinyinMap = {};
+let charData = {};
 const STYLE_KEYS = ['cute', 'cool', 'classic', 'neutral', 'funny'];
 let currentResults = [];
 
@@ -36,6 +37,7 @@ const dom = {
     // Account options
     chineseCheckbox: $('chinese'), englishCheckbox: $('english'),
     numbersCheckbox: $('numbers'), doubleCheckbox: $('account-double'), pinyinCheckbox: $('account-pinyin'),
+    craftCheckbox: $('craft-mode'),
     separatorSelect: $('account-separator'), caseSelect: $('account-case'), digitsSelect: $('account-digits'),
     maxlengthSelect: $('account-maxlength'), presetSelect: $('account-preset'),
     styleBoxes: { cute: $('style-cute'), cool: $('style-cool'), classic: $('style-classic'), neutral: $('style-neutral'), funny: $('style-funny') },
@@ -201,6 +203,16 @@ async function loadWordLibraries() {
     } catch (e) {
         console.error('拼音库加载失败:', e);
     }
+    // 造词字根数据（字 -> 拼音/声调/风格/语义组），加载失败时造词模式自动回退为词库抽词
+    try {
+        const r = await fetch('char-data.json');
+        if (r.ok) {
+            const data = await r.json();
+            if (data && typeof data === 'object') charData = data;
+        }
+    } catch (e) {
+        console.error('字根数据加载失败:', e);
+    }
 }
 
 function getUniqueRandomWord(wordList, type) {
@@ -219,6 +231,133 @@ function getUniqueRandomWord(wordList, type) {
     recentlyUsed[type].unshift(word);
     if (recentlyUsed[type].length > RECENT_LIST_SIZE) recentlyUsed[type].pop();
     return word;
+}
+
+// ===== 造词引擎（离线）：拆字重组，生成词库之外的新词 =====
+const CRAFT_BAD_CHARS = new Set('死屎病傻逼丧葬粪毒瘟');
+// 这些字只在固定搭配里成立，单独重组容易出怪词，造词时不用
+const CRAFT_EXCLUDE_CHARS = new Set('煤机宙曲团疾痕疏既断敏摸拾扶卷临征包壶单博北半巷州入分初刀刃啸圈铃干对李周徐上里');
+// 语义组相性：相邻字优先同组，其次相性组
+const CRAFT_GROUP_COMPAT = {
+    sky: ['weather', 'water', 'time'],
+    weather: ['sky', 'nature', 'water'],
+    water: ['sky', 'nature', 'flora'],
+    nature: ['flora', 'animal', 'weather'],
+    flora: ['nature', 'food', 'color'],
+    food: ['flora', 'animal'],
+    animal: ['nature', 'flora'],
+    emotion: ['time', 'sky'],
+    gem: ['sky', 'color'],
+    color: ['flora', 'sky', 'gem'],
+    time: ['sky', 'emotion'],
+    fire: ['sky', 'time'],
+    motion: ['sky', 'weather', 'water']
+};
+let craftLibrarySet = null;
+
+function craftLibrary() {
+    if (!craftLibrarySet) {
+        craftLibrarySet = new Set(STYLE_KEYS.flatMap(key => chineseCategories[key] || []));
+    }
+    return craftLibrarySet;
+}
+
+function craftTonesOk(word) {
+    const tones = [...word].map(ch => (charData[ch] ? charData[ch].t : null)).filter(t => t !== null);
+    if (tones.length < 2) return true;
+    return !tones.every(t => t === tones[0]);
+}
+
+function craftValid(word, styleKeys) {
+    if (!word || word.length < 2 || word.length > 4) return false;
+    if (craftLibrary().has(word)) return false;                 // 必须是词库外的新词
+    if ([...word].some(ch => CRAFT_BAD_CHARS.has(ch))) return false;
+    if (recentlyUsed.chinese && recentlyUsed.chinese.includes(word)) return false;
+    if (!craftTonesOk(word)) return false;                        // 声调不全同
+    return true;
+}
+
+function craftCharsForStyles(styleKeys) {
+    return Object.keys(charData).filter(ch => {
+        if (CRAFT_BAD_CHARS.has(ch) || CRAFT_EXCLUDE_CHARS.has(ch)) return false;
+        if (ch === '小') return false; // 「小」只作前缀，不进词身
+        const styles = charData[ch].s || [];
+        return styles.some(s => styleKeys.includes(s));
+    });
+}
+
+// 变体造词：拿现成词换一个同语义组的字，自然度最高
+function craftByMutation(pool, styleKeys) {
+    const word = pool[Math.floor(Math.random() * pool.length)];
+    if (!word) return null;
+    const chars = [...word];
+    const positions = chars.map((ch, i) => i).filter(i => {
+        if (chars[0] === '小' && i === 0) return false;           // 保留「小」前缀
+        return charData[chars[i]] && charData[chars[i]].g;
+    });
+    if (!positions.length) return null;
+    const pos = positions[Math.floor(Math.random() * positions.length)];
+    const group = charData[chars[pos]].g;
+    const candidates = craftCharsForStyles(styleKeys).filter(ch =>
+        ch !== chars[pos] && charData[ch].g === group);
+    if (!candidates.length) return null;
+    chars[pos] = candidates[Math.floor(Math.random() * candidates.length)];
+    return chars.join('');
+}
+
+// 自由造词：按语义组就近拼字（70% 同组衔接）
+function craftByCompose(styleKeys) {
+    const all = craftCharsForStyles(styleKeys);
+    if (all.length < 2) return null;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const pattern = Math.random();
+    const prefix = pattern < 0.15 ? '小' : '';
+    const bodyLen = pattern < 0.65 ? 2 : 3;
+    const chars = [];
+    for (let i = 0; i < bodyLen; i++) {
+        let next = null;
+        if (i === 0) {
+            // 首字必须带语义组，给整个词定调
+            const anchored = all.filter(ch => charData[ch].g);
+            if (anchored.length) next = pick(anchored);
+        }
+        const prev = chars[chars.length - 1];
+        const prevGroup = prev && charData[prev] ? charData[prev].g : null;
+        if (prevGroup) {
+            const roll = Math.random();
+            if (roll < 0.55) {
+                const sameGroup = all.filter(ch => charData[ch].g === prevGroup && !chars.includes(ch));
+                if (sameGroup.length) next = pick(sameGroup);
+            } else if (roll < 0.85) {
+                const compat = CRAFT_GROUP_COMPAT[prevGroup] || [];
+                const compatChars = all.filter(ch => compat.includes(charData[ch].g) && !chars.includes(ch));
+                if (compatChars.length) next = pick(compatChars);
+            }
+        }
+        if (!next) {
+            const rest = all.filter(ch => !chars.includes(ch));
+            if (!rest.length) break;
+            next = pick(rest);
+        }
+        chars.push(next);
+    }
+    return prefix + chars.join('');
+}
+
+function craftWord(pool, styleKeys) {
+    if (!Object.keys(charData).length || !pool.length) return null;
+    for (let attempt = 0; attempt < 60; attempt++) {
+        const word = Math.random() < 0.8
+            ? craftByMutation(pool, styleKeys)
+            : craftByCompose(styleKeys);
+        if (craftValid(word, styleKeys)) {
+            if (!recentlyUsed.chinese) recentlyUsed.chinese = [];
+            recentlyUsed.chinese.unshift(word);
+            if (recentlyUsed.chinese.length > RECENT_LIST_SIZE) recentlyUsed.chinese.pop();
+            return word;
+        }
+    }
+    return null;
 }
 
 // 用 DOM API 渲染，文本一律走 textContent，避免词库内容破坏页面结构
@@ -289,6 +428,14 @@ function renderChineseWord(raw) {
         const py = pinyinMap[raw];
         return dom.caseSelect.value === 'capital' ? py.charAt(0).toUpperCase() + py.slice(1) : py;
     }
+    // 造词新词不在拼音映射里时，用字根拼音逐字拼出
+    if (dom.pinyinCheckbox.checked) {
+        const chars = [...raw];
+        if (chars.length && chars.every(ch => charData[ch])) {
+            const py = chars.map(ch => charData[ch].y).join('');
+            return dom.caseSelect.value === 'capital' ? py.charAt(0).toUpperCase() + py.slice(1) : py;
+        }
+    }
     return raw;
 }
 
@@ -301,14 +448,20 @@ function generateRandomAccountString() {
     const sep = dom.separatorSelect.value;
     const parts = [];
     if (dom.chineseCheckbox.checked) {
-        const pool = STYLE_KEYS.filter(key => dom.styleBoxes[key] && dom.styleBoxes[key].checked)
-            .flatMap(key => chineseCategories[key] || []);
+        const styleKeys = STYLE_KEYS.filter(key => dom.styleBoxes[key] && dom.styleBoxes[key].checked);
+        const pool = styleKeys.flatMap(key => chineseCategories[key] || []);
         if (!pool.length) {
             showNotification('请至少选择一种中文风格', 'error');
             return null;
         }
-        parts.push(renderChineseWord(getUniqueRandomWord(pool, 'chinese')));
-        if (dom.doubleCheckbox.checked) parts.push(renderChineseWord(getUniqueRandomWord(pool, 'chinese')));
+        const nextWord = () => {
+            if (dom.craftCheckbox && dom.craftCheckbox.checked) {
+                return craftWord(pool, styleKeys) ?? getUniqueRandomWord(pool, 'chinese');
+            }
+            return getUniqueRandomWord(pool, 'chinese');
+        };
+        parts.push(renderChineseWord(nextWord()));
+        if (dom.doubleCheckbox.checked) parts.push(renderChineseWord(nextWord()));
     }
     if (dom.englishCheckbox.checked) {
         parts.push(applyCase(getUniqueRandomWord(englishWords, 'english')));
