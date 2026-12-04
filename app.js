@@ -5,6 +5,7 @@ const ENGLISH_WORDS_URL = 'english-words.json';
 const FEMALE_NAME_URL = 'Female-name.json';
 const MALE_NAME_URL = 'Male-name.json';
 const FAMILY_NAME_URL = 'family-name.json';
+const PINYIN_URL = 'pinyin.json';
 
 const DEFAULT_CHINESE_WORDS = ["王者", "荣耀", "英雄", "联盟", "和平", "精英", "无畏", "契约"];
 const DEFAULT_ENGLISH_WORDS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf"];
@@ -16,6 +17,7 @@ const PLACEHOLDER_TEXT = '生成结果将显示在此处';
 const MAX_BATCH = 50;
 
 let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [];
+let pinyinMap = {};
 let currentResults = [];
 
 const recentlyUsed = {};
@@ -31,10 +33,18 @@ const dom = {
 
     // Account options
     chineseCheckbox: $('chinese'), englishCheckbox: $('english'),
-    numbersCheckbox: $('numbers'), doubleCheckbox: $('account-double'),
+    numbersCheckbox: $('numbers'), doubleCheckbox: $('account-double'), pinyinCheckbox: $('account-pinyin'),
     separatorSelect: $('account-separator'), caseSelect: $('account-case'), digitsSelect: $('account-digits'),
+    maxlengthSelect: $('account-maxlength'), presetSelect: $('account-preset'),
     batchCountInput: $('batch-count'), batchGenerateBtn: $('batch-generate'),
     accountBatchContainer: $('account-batch-container'),
+
+    // Password options
+    pwdLowerCheckbox: $('pwd-lower'), pwdUpperCheckbox: $('pwd-upper'),
+    pwdDigitsCheckbox: $('pwd-digits'), pwdSymbolsCheckbox: $('pwd-symbols'),
+    pwdNoAmbiguousCheckbox: $('pwd-no-ambiguous'), pwdLengthInput: $('pwd-length'),
+    pwdBatchCountInput: $('password-batch-count'), pwdBatchGenerateBtn: $('password-batch-generate'),
+    passwordBatchContainer: $('password-batch-container'),
 
     // Name options
     nameMaleCheckbox: $('name-male'), nameFemaleCheckbox: $('name-female'),
@@ -45,7 +55,7 @@ const dom = {
     nameBatchContainer: $('name-batch-container'),
 
     // Containers
-    accountOptions: $('account-options'), nameOptions: $('name-options'),
+    accountOptions: $('account-options'), nameOptions: $('name-options'), passwordOptions: $('password-options'),
     generationTypeRadios: document.querySelectorAll('input[name="generation-type"]')
 };
 
@@ -66,6 +76,7 @@ function updateUI() {
     const mode = currentMode();
     dom.accountBatchContainer.style.display = (mode === 'account') ? 'block' : 'none';
     dom.nameBatchContainer.style.display = (mode === 'name') ? 'block' : 'none';
+    dom.passwordBatchContainer.style.display = (mode === 'password') ? 'block' : 'none';
     updateFavoriteUI();
     loadHistory();
     loadFavorites();
@@ -96,9 +107,11 @@ function setupEventListeners() {
     dom.generateBtn.addEventListener('click', handleGenerate);
     dom.batchGenerateBtn.addEventListener('click', () => batchGenerate('account'));
     dom.nameBatchGenerateBtn.addEventListener('click', () => batchGenerate('name'));
+    dom.pwdBatchGenerateBtn.addEventListener('click', () => batchGenerate('password'));
+    dom.presetSelect.addEventListener('change', applyPreset);
     dom.copyBtn.addEventListener('click', () => copyToClipboard(currentResults.join('\n')));
     dom.favoriteBtn.addEventListener('click', toggleFavoriteCurrent);
-    dom.exportBtn.addEventListener('click', () => downloadTxt(currentResults, currentMode() === 'account' ? 'accounts.txt' : 'names.txt'));
+    dom.exportBtn.addEventListener('click', () => downloadTxt(currentResults, { account: 'accounts.txt', name: 'names.txt', password: 'passwords.txt' }[currentMode()]));
     dom.clearHistoryBtn.addEventListener('click', () => clearList('history'));
     dom.clearFavoritesBtn.addEventListener('click', () => clearList('favorites'));
     dom.exportHistoryBtn.addEventListener('click', () => downloadTxt(history, 'history.txt'));
@@ -116,6 +129,7 @@ function toggleGeneratorMode(event) {
     const mode = event.target.value;
     dom.accountOptions.style.display = (mode === 'account') ? 'block' : 'none';
     dom.nameOptions.style.display = (mode === 'name') ? 'block' : 'none';
+    dom.passwordOptions.style.display = (mode === 'password') ? 'block' : 'none';
     setResults([]);
     updateUI();
 }
@@ -128,11 +142,11 @@ function setResults(items) {
 
 function handleGenerate() {
     const mode = currentMode();
-    const item = (mode === 'account') ? generateRandomAccountString() : generateRandomNameString();
+    const item = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword }[mode]();
     if (item === null) return; // 校验失败，生成函数已弹出错误提示
     setResults([item]);
-    addToHistory([item]);
-    showNotification(mode === 'account' ? '账号已生成' : '姓名已生成');
+    if (mode !== 'password') addToHistory([item]); // 密码不落本地存储
+    showNotification({ account: '账号已生成', name: '姓名已生成', password: '密码已生成' }[mode]);
 }
 
 async function fetchWordLibrary(url) {
@@ -155,6 +169,16 @@ async function loadWordLibraries() {
         fetchWordLibrary(MALE_NAME_URL).then(data => data || DEFAULT_MALE_NAMES),
         fetchWordLibrary(FAMILY_NAME_URL).then(data => data || DEFAULT_FAMILY_NAMES)
     ]);
+    // 拼音映射（词 -> 无声调拼音），加载失败时拼音模式自动回退为中文原文
+    try {
+        const r = await fetch(PINYIN_URL);
+        if (r.ok) {
+            const data = await r.json();
+            if (data && typeof data === 'object') pinyinMap = data;
+        }
+    } catch (e) {
+        console.error('拼音库加载失败:', e);
+    }
 }
 
 function getUniqueRandomWord(wordList, type) {
@@ -237,6 +261,15 @@ function randomDigits(length) {
     return out;
 }
 
+function renderChineseWord(raw) {
+    if (!raw) return raw;
+    if (dom.pinyinCheckbox.checked && pinyinMap[raw]) {
+        const py = pinyinMap[raw];
+        return dom.caseSelect.value === 'capital' ? py.charAt(0).toUpperCase() + py.slice(1) : py;
+    }
+    return raw;
+}
+
 // 校验失败时返回 null 并弹出提示，调用方不得再显示“已生成”
 function generateRandomAccountString() {
     if (!dom.chineseCheckbox.checked && !dom.englishCheckbox.checked && !dom.numbersCheckbox.checked) {
@@ -246,15 +279,88 @@ function generateRandomAccountString() {
     const sep = dom.separatorSelect.value;
     const parts = [];
     if (dom.chineseCheckbox.checked) {
-        parts.push(getUniqueRandomWord(chineseWords, 'chinese'));
-        if (dom.doubleCheckbox.checked) parts.push(getUniqueRandomWord(chineseWords, 'chinese'));
+        parts.push(renderChineseWord(getUniqueRandomWord(chineseWords, 'chinese')));
+        if (dom.doubleCheckbox.checked) parts.push(renderChineseWord(getUniqueRandomWord(chineseWords, 'chinese')));
     }
     if (dom.englishCheckbox.checked) {
         parts.push(applyCase(getUniqueRandomWord(englishWords, 'english')));
         if (dom.doubleCheckbox.checked) parts.push(applyCase(getUniqueRandomWord(englishWords, 'english')));
     }
     if (dom.numbersCheckbox.checked) parts.push(randomDigits(parseInt(dom.digitsSelect.value, 10) || 3));
-    return parts.filter(Boolean).join(sep);
+    let result = parts.filter(Boolean).join(sep);
+    const maxLen = parseInt(dom.maxlengthSelect.value, 10) || 0;
+    if (maxLen > 0 && result.length > maxLen) {
+        result = result.slice(0, maxLen).replace(/[._-]+$/, '');
+    }
+    return result;
+}
+
+// 平台预设：一键套用一组已验证可用的组合
+const PRESETS = {
+    game:     { label: '游戏 ID',   chinese: true,  english: false, numbers: true,  double: false, pinyin: false, separator: '',  case: 'lower',   digits: '4', maxlength: '16' },
+    enuser:   { label: '英文用户名', chinese: false, english: true,  numbers: true,  double: true,  pinyin: false, separator: '_', case: 'lower',   digits: '3', maxlength: '16' },
+    email:    { label: '邮箱前缀',   chinese: false, english: true,  numbers: false, double: true,  pinyin: false, separator: '.', case: 'lower',   digits: '3', maxlength: '20' },
+    nickname: { label: '中文昵称',   chinese: true,  english: false, numbers: false, double: true,  pinyin: false, separator: '',  case: 'lower',   digits: '3', maxlength: '0' },
+    pinyin:   { label: '拼音账号',   chinese: true,  english: false, numbers: true,  double: false, pinyin: true,  separator: '',  case: 'lower',   digits: '3', maxlength: '20' }
+};
+
+function applyPreset() {
+    const preset = PRESETS[dom.presetSelect.value];
+    if (!preset) return; // custom：不动任何选项
+    dom.chineseCheckbox.checked = preset.chinese;
+    dom.englishCheckbox.checked = preset.english;
+    dom.numbersCheckbox.checked = preset.numbers;
+    dom.doubleCheckbox.checked = preset.double;
+    dom.pinyinCheckbox.checked = preset.pinyin;
+    dom.separatorSelect.value = preset.separator;
+    dom.caseSelect.value = preset.case;
+    dom.digitsSelect.value = preset.digits;
+    dom.maxlengthSelect.value = preset.maxlength;
+    showNotification(`已套用预设：${preset.label}`, 'info');
+}
+
+// 密码生成：crypto 安全随机 + 拒绝采样，避免取模偏差
+function secureRandomInt(max) {
+    const array = new Uint32Array(1);
+    const limit = Math.floor(0xFFFFFFFF / max) * max;
+    let value;
+    do {
+        crypto.getRandomValues(array);
+        value = array[0];
+    } while (value >= limit);
+    return value % max;
+}
+
+function generatePassword() {
+    const sets = [];
+    let lower = 'abcdefghijklmnopqrstuvwxyz';
+    let upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    let digits = '0123456789';
+    if (dom.pwdNoAmbiguousCheckbox.checked) {
+        lower = lower.replace('l', '');
+        upper = upper.replace('O', '').replace('I', '');
+        digits = digits.replace('0', '').replace('1', '');
+    }
+    if (dom.pwdLowerCheckbox.checked) sets.push(lower);
+    if (dom.pwdUpperCheckbox.checked) sets.push(upper);
+    if (dom.pwdDigitsCheckbox.checked) sets.push(digits);
+    if (dom.pwdSymbolsCheckbox.checked) sets.push('!@#$%^&*_-+=?');
+    if (!sets.length) {
+        showNotification('请至少选择一种字符类型', 'error');
+        return null;
+    }
+    let length = parseInt(dom.pwdLengthInput.value, 10);
+    if (isNaN(length)) length = 16;
+    length = Math.min(64, Math.max(8, length));
+
+    const all = sets.join('');
+    const chars = sets.map(set => set[secureRandomInt(set.length)]); // 每类至少一个
+    while (chars.length < length) chars.push(all[secureRandomInt(all.length)]);
+    for (let i = chars.length - 1; i > 0; i--) { // Fisher-Yates 洗牌
+        const j = secureRandomInt(i + 1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    return chars.join('');
 }
 
 function generateRandomNameString() {
@@ -309,8 +415,9 @@ function clampBatchCount(input) {
 
 // 批量生成内部去重，尽量凑满请求数量
 function batchGenerate(mode) {
-    const count = clampBatchCount(mode === 'account' ? dom.batchCountInput : dom.nameBatchCountInput);
-    const gen = (mode === 'account') ? generateRandomAccountString : generateRandomNameString;
+    const countInput = { account: dom.batchCountInput, name: dom.nameBatchCountInput, password: dom.pwdBatchCountInput }[mode];
+    const count = clampBatchCount(countInput);
+    const gen = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword }[mode];
     const seen = new Set();
     const items = [];
     let attempts = 0;
@@ -321,8 +428,8 @@ function batchGenerate(mode) {
         if (!seen.has(item)) { seen.add(item); items.push(item); }
     }
     setResults(items);
-    addToHistory(items);
-    showNotification(`已生成${items.length}个${mode === 'account' ? '账号' : '姓名'}`);
+    if (mode !== 'password') addToHistory(items); // 密码不落本地存储
+    showNotification(`已生成${items.length}个${{ account: '账号', name: '姓名', password: '密码' }[mode]}`);
 }
 
 function addToHistory(items) {
@@ -335,7 +442,8 @@ function addToHistory(items) {
 
 function updateFavoriteUI() {
     const hasResults = currentResults.length > 0;
-    dom.favoriteBtn.disabled = !hasResults;
+    // 密码模式禁用收藏：收藏会写入 localStorage，密码不应落盘
+    dom.favoriteBtn.disabled = !hasResults || currentMode() === 'password';
     dom.exportBtn.disabled = !hasResults;
     dom.favoriteBtn.textContent = '';
     const icon = document.createElement('i');
@@ -439,3 +547,10 @@ function showNotification(message, type = 'success') {
 }
 
 init();
+
+// PWA：注册 Service Worker（仅 https / localhost 生效，失败不影响使用）
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(e => console.error('Service Worker 注册失败:', e));
+    });
+}

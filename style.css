@@ -80,6 +80,12 @@ body {
     min-width: 140px;
 }
 
+.hint {
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: 4px;
+}
+
 /* 页脚：隐私说明 */
 .site-footer {
     position: fixed;

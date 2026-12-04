@@ -12,6 +12,12 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://zhscq.pages.dev/">
     <meta property="og:image" content="https://zhscq.pages.dev/images/zh1.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4361ee">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="账号生成器">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -31,13 +37,25 @@
                         <div class="checkbox-group">
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="account" checked> 账号</label>
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="name"> 姓名</label>
+                            <label class="checkbox-item"><input type="radio" name="generation-type" value="password"> 密码</label>
                         </div>
                     </div>
 
                     <div class="options-panel">
                         <!-- Account Options -->
                         <div id="account-options">
-                            <div class="form-group"><label>账号类型:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="chinese" checked> 中文</label><label class="checkbox-item"><input type="checkbox" id="english"> 英文</label><label class="checkbox-item"><input type="checkbox" id="numbers"> 数字</label><label class="checkbox-item"><input type="checkbox" id="account-double"> 双词组合</label></div></div>
+                            <div class="form-group compact">
+                                <label for="account-preset">平台预设:</label>
+                                <select id="account-preset">
+                                    <option value="custom" selected>自定义</option>
+                                    <option value="game">游戏 ID</option>
+                                    <option value="enuser">英文用户名</option>
+                                    <option value="email">邮箱前缀</option>
+                                    <option value="nickname">中文昵称</option>
+                                    <option value="pinyin">拼音账号</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>账号类型:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="chinese" checked> 中文</label><label class="checkbox-item"><input type="checkbox" id="english"> 英文</label><label class="checkbox-item"><input type="checkbox" id="numbers"> 数字</label><label class="checkbox-item"><input type="checkbox" id="account-double"> 双词组合</label><label class="checkbox-item"><input type="checkbox" id="account-pinyin"> 拼音输出</label></div></div>
                             <div class="form-group compact">
                                 <label for="account-separator">分隔符:</label>
                                 <select id="account-separator">
@@ -56,6 +74,13 @@
                                     <option value="3" selected>3 位</option>
                                     <option value="4">4 位</option>
                                     <option value="6">6 位</option>
+                                </select>
+                                <label for="account-maxlength">总长度上限:</label>
+                                <select id="account-maxlength">
+                                    <option value="0" selected>不限</option>
+                                    <option value="12">12</option>
+                                    <option value="16">16</option>
+                                    <option value="20">20</option>
                                 </select>
                             </div>
                             <div class="form-group" id="account-batch-container"><label for="batch-count">批量生成数量:</label><div class="input-group"><input type="number" id="batch-count" min="1" max="50" value="5"><button class="btn btn-primary" id="batch-generate">批量</button></div></div>
@@ -83,6 +108,32 @@
                                     <button class="btn btn-primary" id="name-batch-generate">批量</button>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- Password Options -->
+                        <div id="password-options" style="display: none;">
+                            <div class="form-group">
+                                <label>字符组成:</label>
+                                <div class="checkbox-group">
+                                    <label class="checkbox-item"><input type="checkbox" id="pwd-lower" checked> 小写字母</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="pwd-upper" checked> 大写字母</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="pwd-digits" checked> 数字</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="pwd-symbols"> 符号</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="pwd-no-ambiguous"> 排除易混字符(0/O/1/l/I)</label>
+                                </div>
+                            </div>
+                            <div class="form-group compact">
+                                <label for="pwd-length">长度:</label>
+                                <input type="number" id="pwd-length" min="8" max="64" value="16">
+                            </div>
+                            <div class="form-group" id="password-batch-container">
+                                <label for="password-batch-count">批量生成数量:</label>
+                                <div class="input-group">
+                                    <input type="number" id="password-batch-count" min="1" max="50" value="5">
+                                    <button class="btn btn-primary" id="password-batch-generate">批量</button>
+                                </div>
+                            </div>
+                            <p class="hint">密码用浏览器安全随机数生成；为安全起见，密码不会写入历史记录和收藏。</p>
                         </div>
                     </div>
                     </div>
