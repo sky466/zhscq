@@ -18,10 +18,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="账号生成器">
     <link rel="apple-touch-icon" href="images/icon-192.png">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-magic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+</defs></svg>
     <img class="person-overlay" src="images/person_1440.png" alt="">
     <div class="container">
 
@@ -29,7 +37,7 @@
              <div class="main-section">
                 <!-- --- UNIFIED SETTINGS CARD --- -->
                 <div class="card">
-                    <h2 class="card-title"><i class="fas fa-cogs"></i> 生成设置</h2>
+                    <h2 class="card-title"><svg class="ic"><use href="#i-gear"></use></svg> 生成设置</h2>
 
                     <div class="settings-row">
                     <div class="settings-left">
@@ -43,12 +51,12 @@
                         </div>
                     </div>
 
-                    <div class="result-display" id="result-display">生成结果将显示在此处</div>
+                    <div class="result-display" id="result-display">生成结果将显示在此处（生成后点击任意一行可测评）</div>
                     <div class="actions">
-                        <button class="btn btn-primary" id="generate-btn"><i class="fas fa-magic"></i>生成</button>
-                        <button class="btn btn-danger" id="favorite-btn" disabled><i class="far fa-heart"></i>收藏</button>
-                        <button class="btn btn-warning" id="copy-btn"><i class="fas fa-copy"></i>复制</button>
-                        <button class="btn btn-success" id="export-btn" disabled><i class="fas fa-download"></i>导出TXT</button>
+                        <button class="btn btn-primary" id="generate-btn"><svg class="ic"><use href="#i-magic"></use></svg>生成</button>
+                        <button class="btn btn-danger" id="favorite-btn" disabled><svg class="ic"><use href="#i-heart"></use></svg>收藏</button>
+                        <button class="btn btn-warning" id="copy-btn"><svg class="ic"><use href="#i-copy"></use></svg>复制</button>
+                        <button class="btn btn-success" id="export-btn" disabled><svg class="ic"><use href="#i-download"></use></svg>导出TXT</button>
                     </div>
                     </div>
 
@@ -66,7 +74,7 @@
                                     <option value="pinyin">拼音账号</option>
                                 </select>
                             </div>
-                            <div class="form-group"><label>账号类型:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="chinese" checked> 中文</label><label class="checkbox-item"><input type="checkbox" id="english"> 英文</label><label class="checkbox-item"><input type="checkbox" id="numbers"> 数字</label><label class="checkbox-item"><input type="checkbox" id="craft-mode"> 造词</label><label class="checkbox-item"><input type="checkbox" id="account-double"> 双词</label><label class="checkbox-item"><input type="checkbox" id="account-pinyin"> 输出</label></div></div>
+                            <div class="form-group"><label>账号类型:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="chinese" checked> 中文</label><label class="checkbox-item"><input type="checkbox" id="english"> 英文</label><label class="checkbox-item"><input type="checkbox" id="numbers"> 数字</label><label class="checkbox-item"><input type="checkbox" id="craft-mode"> 造词</label><label class="checkbox-item"><input type="checkbox" id="account-double"> 双词</label><label class="checkbox-item"><input type="checkbox" id="account-pinyin"> 输出</label><label class="checkbox-item"><input type="checkbox" id="quality-mode"> 精选</label></div></div>
                             <div class="form-group"><label>中文风格:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="style-cute" checked> 甜系</label><label class="checkbox-item"><input type="checkbox" id="style-cool" checked> 酷飒</label><label class="checkbox-item"><input type="checkbox" id="style-classic" checked> 古风</label><label class="checkbox-item"><input type="checkbox" id="style-neutral" checked> 中性</label><label class="checkbox-item"><input type="checkbox" id="style-funny" checked> 搞怪</label></div></div>
                             <div class="form-group compact">
                                 <label for="account-separator">分隔符:</label>
@@ -107,7 +115,7 @@
                                     <label class="checkbox-item"><input type="checkbox" id="name-female"> 女性</label>
                                     <label class="checkbox-item"><input type="checkbox" id="name-single" checked> 单字</label>
                                     <label class="checkbox-item"><input type="checkbox" id="name-double"> 双字</label>
-                                    <label class="checkbox-item"><input type="checkbox" id="name-craft"> 造名</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="name-craft"> 造名</label><label class="checkbox-item"><input type="checkbox" id="name-quality"> 精选</label>
                                 </div>
                             </div>
                             <div class="form-group compact">
@@ -189,7 +197,7 @@
                 </div>
 
             </div>
-            <div class="sidebar"><div class="card"><div class="tabs"><div class="tab active" data-tab="history">历史记录</div><div class="tab" data-tab="favorites">我的收藏</div></div><div class="tab-content active" id="history-content"><ul class="history-list" id="history-list"></ul><div class="actions"><button class="btn btn-light" id="export-history"><i class="fas fa-download"></i>导出</button><button class="btn btn-light" id="clear-history"><i class="fas fa-trash"></i>清空历史</button></div></div><div class="tab-content" id="favorites-content"><ul class="history-list" id="favorites-list"></ul><div class="actions"><button class="btn btn-light" id="export-favorites"><i class="fas fa-download"></i>导出</button><button class="btn btn-light" id="clear-favorites"><i class="fas fa-trash"></i>清空收藏</button></div></div></div></div>
+            <div class="sidebar"><div class="card"><div class="tabs"><div class="tab active" data-tab="history">历史记录</div><div class="tab" data-tab="favorites">我的收藏</div></div><div class="tab-content active" id="history-content"><ul class="history-list" id="history-list"></ul><div class="actions"><button class="btn btn-light" id="export-history"><svg class="ic"><use href="#i-download"></use></svg>导出</button><button class="btn btn-light" id="clear-history"><svg class="ic"><use href="#i-trash"></use></svg>清空历史</button></div></div><div class="tab-content" id="favorites-content"><ul class="history-list" id="favorites-list"></ul><div class="actions"><button class="btn btn-light" id="export-favorites"><svg class="ic"><use href="#i-download"></use></svg>导出</button><button class="btn btn-light" id="clear-favorites"><svg class="ic"><use href="#i-trash"></use></svg>清空收藏</button></div></div></div></div>
         </div>
 
     </div>
@@ -203,7 +211,7 @@
         </div>
     </div>
 
-    <div class="notification" id="notification"><i class="fas fa-check-circle"></i><span id="notification-text">操作成功</span></div>
+    <div class="notification" id="notification"><svg class="ic"><use href="#i-check"></use></svg><span id="notification-text">操作成功</span></div>
 
     <script src="bazi.js"></script>
     <script src="app.js"></script>

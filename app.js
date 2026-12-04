@@ -158,6 +158,68 @@ function toggleGeneratorMode(event) {
     updateUI();
 }
 
+// ============ 英文造词：词根 + 前后缀重组出词库外的新词 ============
+const EN_PREFIXES = ['neo', 'hyper', 'ultra', 'cyber', 'astro', 'aero', 'echo', 'omni', 'meta', 'zen', 'luna', 'nova', 'vel', 'sol', 'nox', 'aura', 'cryo', 'pyro', 'hydro', 'terra', 'pixel', 'turbo', 'retro', 'micro', 'proto', 'xeno', 'lux', 'nex', 'zel', 'ora'];
+const EN_SUFFIXES = ['ly', 'er', 'est', 'hub', 'lab', 'verse', 'gram', 'byte', 'wave', 'mind', 'craft', 'sphere', 'loop', 'line', 'mark', 'way', 'flux', 'glow', 'peak', 'root', 'seed', 'shift', 'stack', 'bloom', 'field'];
+let enRootsCache = null;
+function enRoots() {
+    if (enRootsCache) return enRootsCache;
+    const set = new Set();
+    for (const w of englishWords) {
+        const s = String(w).toLowerCase().replace(/(ingly|edly|ness|ity|ing|ous|ish|ly|er|est|y)$/, '');
+        if (s.length >= 3 && /[aeiou]/.test(s)) set.add(s);
+    }
+    enRootsCache = [...set];
+    return enRootsCache;
+}
+function craftEnglishWord() {
+    const roots = enRoots();
+    if (!roots.length) return null;
+    for (let t = 0; t < 40; t++) {
+        const root = roots[Math.floor(Math.random() * roots.length)];
+        const pattern = Math.random();
+        let w;
+        if (pattern < 0.35) w = EN_PREFIXES[Math.floor(Math.random() * EN_PREFIXES.length)] + root;
+        else if (pattern < 0.7) w = root + EN_SUFFIXES[Math.floor(Math.random() * EN_SUFFIXES.length)];
+        else if (pattern < 0.85) w = EN_PREFIXES[Math.floor(Math.random() * EN_PREFIXES.length)] + root + EN_SUFFIXES[Math.floor(Math.random() * EN_SUFFIXES.length)];
+        else {
+            const other = roots[Math.floor(Math.random() * roots.length)];
+            if (other === root) continue;
+            w = root + other;
+        }
+        if (w.length < 4 || w.length > 13) continue;
+        if (!/[aeiou]/.test(w) || /(.)\1\1/.test(w)) continue;
+        if (!recentlyUsed.english) recentlyUsed.english = [];
+        if (englishWords.includes(w) || recentlyUsed.english.includes(w)) continue;
+        recentlyUsed.english.unshift(w);
+        if (recentlyUsed.english.length > RECENT_LIST_SIZE) recentlyUsed.english.pop();
+        return w;
+    }
+    return null;
+}
+
+// ============ 精选模式：多生成一批，用测评引擎打分只留高分 ============
+function qualityOn(mode) {
+    if (mode === 'account') return !!document.getElementById('quality-mode')?.checked;
+    if (mode === 'name') return !!document.getElementById('name-quality')?.checked;
+    return false;
+}
+function chineseScoreOf(item) {
+    const segs = String(item).match(/[一-鿿]+/g);
+    if (!segs) return -1;
+    return Math.max(...segs.map(s => scoreName(s).total));
+}
+function pickQuality(genFn, count) {
+    const tries = Math.min(600, Math.max(60, count * 15));
+    const seen = new Map();
+    for (let i = 0; i < tries; i++) {
+        const it = genFn();
+        if (it === null) return null;
+        if (!seen.has(it)) seen.set(it, chineseScoreOf(it));
+    }
+    return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, count).map(e => e[0]);
+}
+
 function setResults(items) {
     currentResults = items;
     if (!items.length) {
@@ -183,7 +245,16 @@ function setResults(items) {
 
 function handleGenerate() {
     const mode = currentMode();
-    const item = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword, pair: generatePairString }[mode]();
+    const genFn = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword, pair: generatePairString }[mode];
+    if (qualityOn(mode)) {
+        const items = pickQuality(genFn, 1);
+        if (items === null || !items.length) return;
+        setResults(items);
+        addToHistory(items);
+        showNotification({ account: '账号已生成', name: '姓名已生成' }[mode]);
+        return;
+    }
+    const item = genFn();
     if (item === null) return; // 校验失败，生成函数已弹出错误提示
     setResults([item]);
     if (mode !== 'password') addToHistory([item]); // 密码不落本地存储
@@ -433,17 +504,13 @@ function renderList(listEl, accounts, type) {
         const favBtn = document.createElement('button');
         favBtn.className = 'icon-btn favorite';
         favBtn.setAttribute('aria-label', isFavorite ? '取消收藏' : '收藏');
-        const favIcon = document.createElement('i');
-        favIcon.className = `${isFavorite ? 'fas' : 'far'} fa-heart`;
-        favBtn.appendChild(favIcon);
+        favBtn.appendChild(svgIcon('heart'));
         favBtn.addEventListener('click', () => toggleFavorite(item));
 
         const copyBtn = document.createElement('button');
         copyBtn.className = 'icon-btn copy';
         copyBtn.setAttribute('aria-label', '复制');
-        const copyIcon = document.createElement('i');
-        copyIcon.className = 'fas fa-copy';
-        copyBtn.appendChild(copyIcon);
+        copyBtn.appendChild(svgIcon('copy'));
         copyBtn.addEventListener('click', () => copyToClipboard(item));
 
         actions.appendChild(favBtn);
@@ -510,8 +577,9 @@ function generateRandomAccountString() {
         if (dom.doubleCheckbox.checked) parts.push(renderChineseWord(nextWord()));
     }
     if (dom.englishCheckbox.checked) {
-        parts.push(applyCase(getUniqueRandomWord(englishWords, 'english')));
-        if (dom.doubleCheckbox.checked) parts.push(applyCase(getUniqueRandomWord(englishWords, 'english')));
+        const craftEn = () => (dom.craftCheckbox.checked && craftEnglishWord()) || getUniqueRandomWord(englishWords, 'english');
+        parts.push(applyCase(craftEn()));
+        if (dom.doubleCheckbox.checked) parts.push(applyCase(craftEn()));
     }
     if (dom.numbersCheckbox.checked) parts.push(randomDigits(parseInt(dom.digitsSelect.value, 10) || 3));
     let result = parts.filter(Boolean).join(sep);
@@ -891,14 +959,20 @@ function batchGenerate(mode) {
     const countInput = { account: dom.batchCountInput, name: dom.nameBatchCountInput, password: dom.pwdBatchCountInput, pair: dom.pairBatchCountInput }[mode];
     const count = clampBatchCount(countInput);
     const gen = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword, pair: generatePairString }[mode];
-    const seen = new Set();
-    const items = [];
-    let attempts = 0;
-    while (items.length < count && attempts < count * 30) {
-        attempts++;
-        const item = gen();
-        if (item === null) return; // 校验失败，已提示
-        if (!seen.has(item)) { seen.add(item); items.push(item); }
+    let items;
+    if (qualityOn(mode)) {
+        items = pickQuality(gen, count);
+        if (items === null) return; // 校验失败，已提示
+    } else {
+        const seen = new Set();
+        items = [];
+        let attempts = 0;
+        while (items.length < count && attempts < count * 30) {
+            attempts++;
+            const item = gen();
+            if (item === null) return; // 校验失败，已提示
+            if (!seen.has(item)) { seen.add(item); items.push(item); }
+        }
     }
     setResults(items);
     if (mode !== 'password') addToHistory(items); // 密码不落本地存储
@@ -919,15 +993,13 @@ function updateFavoriteUI() {
     dom.favoriteBtn.disabled = !hasResults || currentMode() === 'password';
     dom.exportBtn.disabled = !hasResults;
     dom.favoriteBtn.textContent = '';
-    const icon = document.createElement('i');
+    const icon = svgIcon('heart');
     if (!hasResults) {
-        icon.className = 'far fa-heart';
         dom.favoriteBtn.appendChild(icon);
         dom.favoriteBtn.appendChild(document.createTextNode('收藏'));
         return;
     }
     const allFav = currentResults.every(item => favorites.includes(item));
-    icon.className = `${allFav ? 'fas' : 'far'} fa-heart`;
     dom.favoriteBtn.appendChild(icon);
     dom.favoriteBtn.appendChild(document.createTextNode(
         currentResults.length > 1 ? (allFav ? '已收藏全部' : '收藏全部') : (allFav ? '已收藏' : '收藏')
@@ -1009,6 +1081,13 @@ function clearList(type) {
     if (type === 'history') loadHistory(); else loadFavorites();
     updateFavoriteUI();
     showNotification(`${name}已清空`);
+}
+
+// 内联 SVG 图标（精灵图定义在 index.html，全离线）
+function svgIcon(name) {
+    const span = document.createElement('span');
+    span.innerHTML = `<svg class="ic"><use href="#i-${name}"></use></svg>`;
+    return span.firstChild;
 }
 
 function showNotification(message, type = 'success') {

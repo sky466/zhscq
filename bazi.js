@@ -6,6 +6,12 @@
     const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
     const STEM_EL = ['木', '木', '火', '火', '土', '土', '金', '金', '水', '水'];
     const BRANCH_EL = ['水', '土', '木', '木', '土', '火', '火', '土', '金', '金', '土', '水'];
+    // 地支藏干（本气/中气/余气，天干序号），权重 1 / 0.6 / 0.3
+    const HIDDEN = [
+        [9], [5, 9, 7], [0, 2, 4], [1], [4, 1, 9], [2, 6, 4],
+        [3, 5], [5, 3, 1], [6, 8, 4], [7], [4, 7, 3], [8, 0]
+    ];
+    const HIDDEN_W = [1, 0.6, 0.3];
 
     function julianDay(date) {
         return date.getTime() / 86400000 + 2440587.5;
@@ -97,12 +103,16 @@
         const hourIdx = [...Array(60).keys()].find(n => n % 10 === hourStem && n % 12 === hourBranch);
 
         const pillars = [yearIdx, monthIdx, dayIdx, hourIdx];
+        // 五行计数：天干按 1 计，地支按藏干加权（本气 1 / 中气 0.6 / 余气 0.3）
         const counts = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
         for (const n of pillars) {
-            counts[STEM_EL[n % 10]]++;
-            counts[BRANCH_EL[n % 12]]++;
+            counts[STEM_EL[n % 10]] += 1;
+            HIDDEN[n % 12].forEach((stem, i) => {
+                counts[STEM_EL[stem]] += HIDDEN_W[i];
+            });
         }
-        const missing = Object.keys(counts).filter(e => counts[e] === 0);
+        for (const e of Object.keys(counts)) counts[e] = Math.round(counts[e] * 10) / 10;
+        const missing = Object.keys(counts).filter(e => counts[e] < 0.5);
         const minCount = Math.min(...Object.values(counts));
         const weakest = Object.keys(counts).filter(e => counts[e] === minCount);
         const text = pillars.map(n => STEMS[n % 10] + BRANCHES[n % 12]);
