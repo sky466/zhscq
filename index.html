@@ -32,6 +32,7 @@
                     <h2 class="card-title"><i class="fas fa-cogs"></i> 生成设置</h2>
 
                     <div class="settings-row">
+                    <div class="settings-left">
                     <div class="form-group">
                         <label>生成类型:</label>
                         <div class="checkbox-group">
@@ -39,6 +40,15 @@
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="name"> 姓名</label>
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="password"> 密码</label>
                         </div>
+                    </div>
+
+                    <div class="result-display" id="result-display">生成结果将显示在此处</div>
+                    <div class="actions">
+                        <button class="btn btn-primary" id="generate-btn"><i class="fas fa-magic"></i>生成</button>
+                        <button class="btn btn-danger" id="favorite-btn" disabled><i class="far fa-heart"></i>收藏</button>
+                        <button class="btn btn-warning" id="copy-btn"><i class="fas fa-copy"></i>复制</button>
+                        <button class="btn btn-success" id="export-btn" disabled><i class="fas fa-download"></i>导出TXT</button>
+                    </div>
                     </div>
 
                     <div class="options-panel">
@@ -137,14 +147,6 @@
                             <p class="hint">密码用浏览器安全随机数生成；为安全起见，密码不会写入历史记录和收藏。</p>
                         </div>
                     </div>
-                    </div>
-
-                    <div class="result-display" id="result-display">生成结果将显示在此处</div>
-                    <div class="actions">
-                        <button class="btn btn-primary" id="generate-btn"><i class="fas fa-magic"></i>生成</button>
-                        <button class="btn btn-danger" id="favorite-btn" disabled><i class="far fa-heart"></i>收藏</button>
-                        <button class="btn btn-warning" id="copy-btn"><i class="fas fa-copy"></i>复制</button>
-                        <button class="btn btn-success" id="export-btn" disabled><i class="fas fa-download"></i>导出TXT</button>
                     </div>
                 </div>
 

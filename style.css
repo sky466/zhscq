@@ -225,6 +225,38 @@ body {
     min-width: 180px;
 }
 
+/* 左列：生成类型在上，结果框与操作按钮填进左列下方原空白区（整体格局不变） */
+.settings-row {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    flex-wrap: nowrap;
+}
+
+.settings-row .settings-left {
+    flex: 1;
+    min-width: 180px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.settings-row .options-panel {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* 左列内的生成类型组不许纵向拉伸（原 .form-group 的 flex:1 是给横向分列用的） */
+.settings-row .settings-left > .form-group {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+/* 左列按钮略收横向内边距，四个按钮一行排齐 */
+.settings-left .actions .btn {
+    padding: 13px 12px;
+}
+
 .settings-row .options-panel {
     padding-top: 0;
     border-top: none;
@@ -520,8 +552,12 @@ footer {
         height: auto;
     }
 
-    /* 移动端生成类型恢复整行 */
-    .settings-row > .form-group {
+    /* 移动端左列恢复整行 */
+    .settings-row {
+        flex-wrap: wrap;
+    }
+
+    .settings-row .settings-left {
         flex: 1 1 auto;
     }
 
