@@ -10,26 +10,21 @@
     <meta property="og:title" content="账号与姓名生成器">
     <meta property="og:description" content="免费在线账号、姓名生成器，支持中文、英文、数字组合，一键生成随机账号与姓名。">
     <meta property="og:type" content="website">
+    <meta property="og:url" content="https://zhscq.pages.dev/">
+    <meta property="og:image" content="https://zhscq.pages.dev/images/zh1.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
-    <style>
-        body { background: url('images/bg_clean.png') no-repeat center center fixed; background-size: cover; }
-        .result-display { background-color: rgba(255, 255, 255, 0.55); border: 2px dashed rgba(67, 97, 238, 0.5); text-align: center; padding: 14px; font-size: 1.35em; min-height: 54px; display: flex; align-items: center; justify-content: center; margin-top: 16px; font-weight: bold; word-break: break-all; }
-        .card { background-color: rgba(255, 255, 255, 0.92); margin-bottom: 20px; }
-        .main-section > .card { margin-bottom: 20px; }
-        .options-panel { padding-top: 15px; border-top: 1px solid #eee; margin-top: 15px; }
-    </style>
 </head>
 <body>
     <img class="person-overlay" src="images/person_1440.png" alt="">
     <div class="container">
-        
+
         <div class="main-content center-content">
              <div class="main-section">
                 <!-- --- UNIFIED SETTINGS CARD --- -->
                 <div class="card">
                     <h2 class="card-title"><i class="fas fa-cogs"></i> 生成设置</h2>
-                    
+
                     <div class="settings-row">
                     <div class="form-group">
                         <label>生成类型:</label>
@@ -38,14 +33,34 @@
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="name"> 姓名</label>
                         </div>
                     </div>
-                    
+
                     <div class="options-panel">
                         <!-- Account Options -->
                         <div id="account-options">
-                            <div class="form-group"><label>账号类型:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="chinese" checked> 中文</label><label class="checkbox-item"><input type="checkbox" id="english"> 英文</label><label class="checkbox-item"><input type="checkbox" id="numbers"> 数字</label></div></div>
-                            <div class="form-group" id="account-batch-container"><label for="batch-count">批量生成数量:</label><div class="input-group"><input type="number" id="batch-count" min="1" max="20" value="5"><button class="btn btn-primary" id="batch-generate">批量</button></div></div>
+                            <div class="form-group"><label>账号类型:</label><div class="checkbox-group"><label class="checkbox-item"><input type="checkbox" id="chinese" checked> 中文</label><label class="checkbox-item"><input type="checkbox" id="english"> 英文</label><label class="checkbox-item"><input type="checkbox" id="numbers"> 数字</label><label class="checkbox-item"><input type="checkbox" id="account-double"> 双词组合</label></div></div>
+                            <div class="form-group compact">
+                                <label for="account-separator">分隔符:</label>
+                                <select id="account-separator">
+                                    <option value="" selected>无</option>
+                                    <option value="_">下划线 _</option>
+                                    <option value=".">点 .</option>
+                                    <option value="-">短横 -</option>
+                                </select>
+                                <label for="account-case">英文大小写:</label>
+                                <select id="account-case">
+                                    <option value="lower" selected>全小写</option>
+                                    <option value="capital">首字母大写</option>
+                                </select>
+                                <label for="account-digits">数字位数:</label>
+                                <select id="account-digits">
+                                    <option value="3" selected>3 位</option>
+                                    <option value="4">4 位</option>
+                                    <option value="6">6 位</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="account-batch-container"><label for="batch-count">批量生成数量:</label><div class="input-group"><input type="number" id="batch-count" min="1" max="50" value="5"><button class="btn btn-primary" id="batch-generate">批量</button></div></div>
                         </div>
-                        
+
                         <!-- Name Options -->
                         <div id="name-options" style="display: none;">
                             <div class="form-group">
@@ -57,10 +72,14 @@
                                     <label class="checkbox-item"><input type="checkbox" id="name-double"> 双字</label>
                                 </div>
                             </div>
+                            <div class="form-group compact">
+                                <label for="custom-family-name">指定姓氏（留空随机，支持复姓）:</label>
+                                <input type="text" id="custom-family-name" maxlength="2" placeholder="如：王 / 欧阳">
+                            </div>
                             <div class="form-group" id="name-batch-container">
                                 <label for="name-batch-count">批量生成数量:</label>
                                 <div class="input-group">
-                                    <input type="number" id="name-batch-count" min="1" max="20" value="5">
+                                    <input type="number" id="name-batch-count" min="1" max="50" value="5">
                                     <button class="btn btn-primary" id="name-batch-generate">批量</button>
                                 </div>
                             </div>
@@ -73,309 +92,19 @@
                         <button class="btn btn-primary" id="generate-btn"><i class="fas fa-magic"></i>生成</button>
                         <button class="btn btn-danger" id="favorite-btn" disabled><i class="far fa-heart"></i>收藏</button>
                         <button class="btn btn-warning" id="copy-btn"><i class="fas fa-copy"></i>复制</button>
+                        <button class="btn btn-success" id="export-btn" disabled><i class="fas fa-download"></i>导出TXT</button>
                     </div>
                 </div>
-                
+
             </div>
-            <div class="sidebar"><div class="card"><div class="tabs"><div class="tab active" data-tab="history">历史记录</div><div class="tab" data-tab="favorites">我的收藏</div></div><div class="tab-content active" id="history-content"><ul class="history-list" id="history-list"></ul><div class="actions"><button class="btn btn-light" id="clear-history"><i class="fas fa-trash"></i>清空历史</button></div></div><div class="tab-content" id="favorites-content"><ul class="history-list" id="favorites-list"></ul><div class="actions"><button class="btn btn-light" id="clear-favorites"><i class="fas fa-trash"></i>清空收藏</button></div></div></div></div>
+            <div class="sidebar"><div class="card"><div class="tabs"><div class="tab active" data-tab="history">历史记录</div><div class="tab" data-tab="favorites">我的收藏</div></div><div class="tab-content active" id="history-content"><ul class="history-list" id="history-list"></ul><div class="actions"><button class="btn btn-light" id="export-history"><i class="fas fa-download"></i>导出</button><button class="btn btn-light" id="clear-history"><i class="fas fa-trash"></i>清空历史</button></div></div><div class="tab-content" id="favorites-content"><ul class="history-list" id="favorites-list"></ul><div class="actions"><button class="btn btn-light" id="export-favorites"><i class="fas fa-download"></i>导出</button><button class="btn btn-light" id="clear-favorites"><i class="fas fa-trash"></i>清空收藏</button></div></div></div></div>
         </div>
+
+        <footer class="site-footer">全程本地生成，历史与收藏仅保存在本机浏览器，不会上传服务器 · <a href="https://github.com/sky466/zhscq" target="_blank" rel="noopener">GitHub 源码</a></footer>
     </div>
-    
+
     <div class="notification" id="notification"><i class="fas fa-check-circle"></i><span id="notification-text">操作成功</span></div>
-    
-    <script>
-        // --- CORRECTED URLs ---
-        const CHINESE_WORDS_URL = 'https://raw.githubusercontent.com/sky466/zhscq/main/chinese-words.json';
-        const ENGLISH_WORDS_URL = 'https://raw.githubusercontent.com/sky466/zhscq/main/english-words.json';
-        const FEMALE_NAME_URL = 'https://raw.githubusercontent.com/sky466/zhscq/refs/heads/main/Female-name.json';
-        const MALE_NAME_URL = 'https://raw.githubusercontent.com/sky466/zhscq/refs/heads/main/Male-name.json';
-        const FAMILY_NAME_URL = 'https://raw.githubusercontent.com/sky466/zhscq/refs/heads/main/family-name.json';
 
-        const DEFAULT_CHINESE_WORDS = ["王者", "荣耀", "英雄", "联盟", "和平", "精英", "无畏", "契约"];
-        const DEFAULT_ENGLISH_WORDS = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf"];
-        
-        const DEFAULT_FAMILY_NAMES = ['赵', '钱', '孙', '李', '周', '吴', '郑', '王', '张', '陈', '刘', '杨'];
-        const DEFAULT_MALE_NAMES = ['伟', '强', '磊', '军', '勇', '杰', '涛', '明', '博', '宇', '豪', '轩'];
-        const DEFAULT_FEMALE_NAMES = ['芳', '秀', '娜', '静', '丽', '敏', '艳', '萍', '婷', '雪', '梅', '琳'];
-        const PLACEHOLDER_TEXT = '生成结果将显示在此处';
-
-        let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [];
-        
-        const recentlyUsed = {};
-        const RECENT_LIST_SIZE = 5;
-
-        const dom = {
-            generateBtn: document.getElementById('generate-btn'), favoriteBtn: document.getElementById('favorite-btn'), copyBtn: document.getElementById('copy-btn'),
-            resultDisplay: document.getElementById('result-display'), historyList: document.getElementById('history-list'),
-            favoritesList: document.getElementById('favorites-list'), clearHistoryBtn: document.getElementById('clear-history'), clearFavoritesBtn: document.getElementById('clear-favorites'),
-            notification: document.getElementById('notification'), notificationText: document.getElementById('notification-text'),
-            
-            // Account options
-            chineseCheckbox: document.getElementById('chinese'), englishCheckbox: document.getElementById('english'),
-            numbersCheckbox: document.getElementById('numbers'), batchCountInput: document.getElementById('batch-count'),
-            batchGenerateBtn: document.getElementById('batch-generate'),
-            accountBatchContainer: document.getElementById('account-batch-container'),
-
-            // Name options
-            nameMaleCheckbox: document.getElementById('name-male'), nameFemaleCheckbox: document.getElementById('name-female'),
-            nameSingleCheckbox: document.getElementById('name-single'), nameDoubleCheckbox: document.getElementById('name-double'),
-            nameBatchCountInput: document.getElementById('name-batch-count'),
-            nameBatchGenerateBtn: document.getElementById('name-batch-generate'),
-            nameBatchContainer: document.getElementById('name-batch-container'),
-
-            // Containers
-            accountOptions: document.getElementById('account-options'), nameOptions: document.getElementById('name-options'),
-            generationTypeRadios: document.querySelectorAll('input[name="generation-type"]')
-        };
-        
-        async function init() {
-            await loadWordLibraries();
-            loadLocalData();
-            updateUI();
-            setupEventListeners();
-        }
-        
-        function updateUI() {
-            dom.favoriteBtn.disabled = true;
-            const currentMode = document.querySelector('input[name="generation-type"]:checked').value;
-            dom.accountBatchContainer.style.display = (currentMode === 'account') ? 'block' : 'none';
-            dom.nameBatchContainer.style.display = (currentMode === 'name') ? 'block' : 'none';
-
-            updateFavoriteUI(dom.resultDisplay.textContent);
-            loadHistory();
-            loadFavorites();
-        }
-
-        function loadLocalData() {
-            try {
-                history = JSON.parse(localStorage.getItem('zhscq_history') || '[]');
-                favorites = JSON.parse(localStorage.getItem('zhscq_favorites') || '[]');
-            } catch (e) {
-                history = [];
-                favorites = [];
-            }
-        }
-
-        function saveLocalData() {
-            try {
-                localStorage.setItem('zhscq_history', JSON.stringify(history));
-                localStorage.setItem('zhscq_favorites', JSON.stringify(favorites));
-            } catch (e) {
-                console.error('保存本地数据失败:', e);
-            }
-        }
-        
-        function setupEventListeners() {
-            dom.generateBtn.addEventListener('click', handleGenerate);
-            dom.batchGenerateBtn.addEventListener('click', batchGenerateAccounts);
-            dom.nameBatchGenerateBtn.addEventListener('click', batchGenerateNames);
-            dom.copyBtn.addEventListener('click', () => copyToClipboard(dom.resultDisplay.textContent));
-            dom.favoriteBtn.addEventListener('click', () => toggleFavorite(dom.resultDisplay.textContent));
-            dom.clearHistoryBtn.addEventListener('click', () => clearList('history'));
-            dom.clearFavoritesBtn.addEventListener('click', () => clearList('favorites'));
-            document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', (e) => { document.querySelector('.tab.active').classList.remove('active'); document.querySelector('.tab-content.active').classList.remove('active'); e.currentTarget.classList.add('active'); document.getElementById(`${e.currentTarget.dataset.tab}-content`).classList.add('active'); }));
-            document.addEventListener('click', e => { if (e.target.closest('.icon-btn.favorite')) toggleFavorite(e.target.closest('.icon-btn').dataset.account); if (e.target.closest('.icon-btn.copy')) copyToClipboard(e.target.closest('.icon-btn').dataset.account); });
-            
-            dom.generationTypeRadios.forEach(radio => radio.addEventListener('change', toggleGeneratorMode));
-        }
-        
-        function toggleGeneratorMode(event) {
-            const mode = event.target.value;
-            if (mode === 'account') {
-                dom.accountOptions.style.display = 'block';
-                dom.nameOptions.style.display = 'none';
-            } else {
-                dom.accountOptions.style.display = 'none';
-                dom.nameOptions.style.display = 'block';
-            }
-            dom.resultDisplay.textContent = PLACEHOLDER_TEXT;
-            updateUI();
-        }
-
-        async function handleGenerate() {
-            const mode = document.querySelector('input[name="generation-type"]:checked').value;
-            if (mode === 'account') {
-                await generateAccount();
-            } else {
-                await generateName();
-            }
-        }
-
-        async function fetchWordLibrary(url) { try { const r = await fetch(url); if (!r.ok) { console.error(`Failed to fetch ${url}, status: ${r.status}`); return null; } return await r.json(); } catch(e) { console.error(`Error fetching or parsing ${url}:`, e); return null; } }
-        
-        async function loadWordLibraries() { 
-            [chineseWords, englishWords, femaleNames, maleNames, familyNames] = await Promise.all([
-                fetchWordLibrary(CHINESE_WORDS_URL).then(data => data || DEFAULT_CHINESE_WORDS),
-                fetchWordLibrary(ENGLISH_WORDS_URL).then(data => data || DEFAULT_ENGLISH_WORDS),
-                fetchWordLibrary(FEMALE_NAME_URL).then(data => data || DEFAULT_FEMALE_NAMES),
-                fetchWordLibrary(MALE_NAME_URL).then(data => data || DEFAULT_MALE_NAMES),
-                fetchWordLibrary(FAMILY_NAME_URL).then(data => data || DEFAULT_FAMILY_NAMES)
-            ]);
-        }
-        
-        function getUniqueRandomWord(wordList, type) {
-            if (!wordList || wordList.length === 0) return '';
-            if (!recentlyUsed[type]) recentlyUsed[type] = [];
-
-            let word;
-            let attempts = 0;
-            const maxAttempts = 10;
-
-            do {
-                word = wordList[Math.floor(Math.random() * wordList.length)];
-                attempts++;
-            } while (recentlyUsed[type].includes(word) && attempts < maxAttempts && wordList.length > RECENT_LIST_SIZE);
-            
-            recentlyUsed[type].unshift(word);
-            if (recentlyUsed[type].length > RECENT_LIST_SIZE) recentlyUsed[type].pop();
-            return word;
-        }
-
-        function resetLocalData() { history = []; favorites = []; dom.resultDisplay.textContent = PLACEHOLDER_TEXT; }
-        function renderList(listEl, accounts, type) { listEl.innerHTML = ''; if (accounts.length === 0) { listEl.innerHTML = `<li class="history-item"><span>暂无${type}</span></li>`; return; } accounts.forEach(item => { const isFavorite = favorites.includes(item); const li = document.createElement('li'); li.className = 'history-item'; li.innerHTML = `<span>${item}</span><div class="history-actions"><button class="icon-btn favorite" data-account="${item}"><i class="${isFavorite ? 'fas' : 'far'} fa-heart"></i></button><button class="icon-btn copy" data-account="${item}"><i class="fas fa-copy"></i></button></div>`; listEl.appendChild(li); }); }
-        function loadHistory() { renderList(dom.historyList, history, '历史记录'); }
-        function loadFavorites() { renderList(dom.favoritesList, favorites, '收藏'); }
-        
-        function generateRandomAccountString() {
-            let parts = [];
-            if (dom.chineseCheckbox.checked) parts.push(getUniqueRandomWord(chineseWords, 'chinese'));
-            if (dom.englishCheckbox.checked) parts.push(getUniqueRandomWord(englishWords, 'english'));
-            if (dom.numbersCheckbox.checked) parts.push(Math.floor(Math.random() * 900) + 100);
-            return parts.join('') || "请选择账号类型";
-        }
-        
-        function generateRandomNameString() {
-            const maleChecked = dom.nameMaleCheckbox.checked;
-            const femaleChecked = dom.nameFemaleCheckbox.checked;
-            const singleChecked = dom.nameSingleCheckbox.checked;
-            const doubleChecked = dom.nameDoubleCheckbox.checked;
-
-            if (!maleChecked && !femaleChecked && !singleChecked && !doubleChecked) {
-                return "请至少选择一个姓名类型";
-            }
-            
-            let nameList, genderType;
-            if (maleChecked && !femaleChecked) { nameList = maleNames; genderType = 'male'; } 
-            else if (!maleChecked && femaleChecked) { nameList = femaleNames; genderType = 'female'; } 
-            else { if (Math.random() < 0.5) { nameList = maleNames; genderType = 'male'; } else { nameList = femaleNames; genderType = 'female'; } }
-            
-            let length;
-            if (singleChecked && !doubleChecked) { length = 1; } 
-            else if (!singleChecked && doubleChecked) { length = 2; } 
-            else { length = Math.random() < 0.5 ? 1 : 2; }
-            
-            const familyName = getUniqueRandomWord(familyNames, 'family');
-            let givenName = '';
-
-            if (length === 1) {
-                givenName = getUniqueRandomWord(nameList, genderType);
-            } else {
-                const name1 = getUniqueRandomWord(nameList, genderType);
-                let name2 = getUniqueRandomWord(nameList, genderType);
-                while (nameList.length > 1 && name1 === name2) {
-                    name2 = getUniqueRandomWord(nameList, genderType);
-                }
-                givenName = name1 + name2;
-            }
-            return familyName + givenName;
-        }
-
-        async function generateAccount() {
-            const account = generateRandomAccountString();
-            dom.resultDisplay.textContent = account;
-            await addToHistory(account);
-            updateFavoriteUI(account);
-            showNotification('账号已生成');
-        }
-        
-        async function generateName() {
-            const fullName = generateRandomNameString();
-            if (fullName.startsWith("请至少")) {
-                showNotification(fullName, 'error');
-                return;
-            }
-            dom.resultDisplay.textContent = fullName;
-            await addToHistory(fullName);
-            updateFavoriteUI(fullName);
-            showNotification('姓名已生成');
-        }
-        
-        async function batchGenerateAccounts() { const count = parseInt(dom.batchCountInput.value) || 5; const accounts = Array.from({ length: count }, generateRandomAccountString); dom.resultDisplay.textContent = accounts.join('  '); history = [...accounts, ...history.filter(h => !accounts.includes(h))].slice(0, 50); saveLocalData(); loadHistory(); updateFavoriteUI(accounts[0]); showNotification(`已生成${count}个账号`); }
-        
-        async function batchGenerateNames() {
-            const count = parseInt(dom.nameBatchCountInput.value) || 5;
-            const names = Array.from({ length: count }, generateRandomNameString);
-            if(names[0] && names[0].startsWith("请至少")){
-                showNotification(names[0], 'error');
-                return;
-            }
-            dom.resultDisplay.textContent = names.join('  ');
-            history = [...names, ...history.filter(h => !names.includes(h))].slice(0, 50);
-            saveLocalData();
-            loadHistory();
-            updateFavoriteUI(names[0]);
-            showNotification(`已生成${count}个姓名`);
-        }
-        
-        async function addToHistory(item) { if (item === PLACEHOLDER_TEXT || item.startsWith("请选择") || item.startsWith("请至少")) return; history = [item, ...history.filter(h => h !== item)].slice(0, 50); saveLocalData(); loadHistory(); }
-        
-        function updateFavoriteUI(text) {
-            const isInvalid = !text || text === PLACEHOLDER_TEXT || text.startsWith("请选择") || text.startsWith("请至少");
-            dom.favoriteBtn.disabled = isInvalid;
-            if (isInvalid) {
-                dom.favoriteBtn.innerHTML = `<i class="far fa-heart"></i>收藏`;
-                return;
-            }
-            const isFav = favorites.includes(text);
-            dom.favoriteBtn.innerHTML = `<i class="${isFav ? 'fas' : 'far'} fa-heart"></i>${isFav ? '已收藏' : '收藏'}`;
-        }
-        
-        async function toggleFavorite(text) { 
-            if (!text || text === PLACEHOLDER_TEXT || text.startsWith("请选择") || text.startsWith("请至少")) return;
-            const index = favorites.indexOf(text); 
-            if (index > -1) favorites.splice(index, 1); 
-            else favorites = [text, ...favorites].slice(0, 30); 
-            saveLocalData(); 
-            loadFavorites(); 
-            loadHistory(); 
-            updateFavoriteUI(text);
-        }
-
-        function copyToClipboard(text) { 
-            if (!text || text === PLACEHOLDER_TEXT || text.startsWith("请选择") || text.startsWith("请至少")) { showNotification(`没有可复制的内容`, 'warning'); return; }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(() => showNotification(`已复制到剪贴板`)).catch(() => fallbackCopy(text));
-            } else {
-                fallbackCopy(text);
-            }
-        }
-
-        function fallbackCopy(text) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showNotification('已复制到剪贴板');
-            } catch (e) {
-                showNotification('复制失败，请手动复制', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function clearList(type) { 
-            const name = type === 'history' ? '历史记录' : '收藏'; 
-            if (type === 'history') history = []; else favorites = []; 
-            saveLocalData(); 
-            type === 'history' ? loadHistory() : loadFavorites(); 
-            showNotification(`${name}已清空`); 
-        }
-        function showNotification(message, type = 'success') { dom.notificationText.textContent = message; dom.notification.className = 'notification'; dom.notification.classList.add(type, 'show'); setTimeout(() => dom.notification.classList.remove('show'), 3000); }
-        
-        init();
-    </script>
+    <script src="app.js"></script>
 </body>
 </html>

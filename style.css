@@ -22,6 +22,84 @@ body {
     min-height: 100vh;
     padding: 20px;
     color: var(--dark);
+    background: url('images/bg_clean.png') no-repeat center center fixed;
+    background-size: cover;
+}
+
+/* 结果展示框（原内联样式移入此处统一管理） */
+.result-display {
+    background-color: rgba(255, 255, 255, 0.55);
+    border: 2px dashed rgba(67, 97, 238, 0.5);
+    text-align: center;
+    padding: 14px;
+    font-size: 1.35em;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    font-weight: bold;
+    word-break: break-all;
+    white-space: pre-line;
+    line-height: 1.7;
+    overflow-y: auto;
+}
+
+.card {
+    background-color: rgba(255, 255, 255, 0.92);
+}
+
+.options-panel {
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+    margin-top: 15px;
+}
+
+/* 紧凑选项行：分隔符 / 大小写 / 数字位数 / 指定姓氏 */
+.form-group.compact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+}
+
+.form-group.compact label {
+    margin-bottom: 0;
+    font-size: 1rem;
+}
+
+.form-group.compact select,
+.form-group.compact input[type="text"] {
+    width: auto;
+    padding: 10px 12px;
+    font-size: 1rem;
+}
+
+.form-group.compact input[type="text"] {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* 页脚：隐私说明 */
+.site-footer {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92vw;
+    background: rgba(255, 255, 255, 0.78);
+    color: #333;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 0.85rem;
+    text-align: center;
+    z-index: 60;
+    margin-top: 0;
+}
+
+.site-footer a {
+    color: var(--primary);
 }
 
 /* 抠出的人物图层：浮在最上层，凸显脸庞，不遮挡鼠标操作 */
@@ -456,5 +534,18 @@ footer {
 
     .actions {
         gap: 10px;
+    }
+
+    /* 移动端隐藏人物图层，避免遮挡内容 */
+    .person-overlay {
+        display: none;
+    }
+
+    .site-footer {
+        position: static;
+        transform: none;
+        width: auto;
+        max-width: none;
+        margin-top: 16px;
     }
 }
