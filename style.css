@@ -86,71 +86,46 @@ body {
     margin-top: 4px;
 }
 
-/* 页脚：隐私说明（普通文档流，不再固定悬浮遮挡内容） */
-.site-footer {
-    position: static;
-    width: max-content;
-    max-width: 92vw;
-    margin: 20px auto 0;
-    background: rgba(255, 255, 255, 0.78);
-    color: #333;
-    border-radius: 999px;
-    padding: 8px 18px;
-    font-size: 0.85rem;
-    text-align: center;
-}
-
-.site-footer a {
-    color: var(--primary);
-}
-
-/* 人物图：中间栏底部一块固定高度区域，用裁好的人物图，脸完整露出 */
+/* 抠出的人物图层：浮在最上层，凸显脸庞，不遮挡鼠标操作（原始布局） */
 .person-overlay {
-    width: 100%;
-    height: min(60vh, 580px);
-    align-self: end;
-    min-height: 0;
-    object-fit: cover;
-    object-position: 55% 50%;
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    height: 90vh;
+    width: auto;
+    z-index: 500;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
+    opacity: 1;
 }
 
 .container {
-    max-width: none;
-    margin: 0;
+    max-width: 1200px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    position: relative;
-    z-index: 1;
 }
 
-.container > .main-content {
-    flex: 1;
-    min-height: 0;
-}
-
-/* 主内容区：桌面三段格局——左生成面板(≤720px) / 中人物栏 / 右历史栏贴最右 */
+/* 主内容区：生成设置吸附屏幕最左，历史记录吸附屏幕最右（原始布局） */
 .main-content {
-    display: grid;
-    grid-template-columns: minmax(0, 600px) minmax(0, 1fr) 300px;
-    grid-template-rows: minmax(0, 1fr);
-    gap: 20px;
-    align-items: stretch;
+    display: block;
 }
 
 .main-section {
-    position: static;
+    position: fixed;
+    left: 20px;
+    top: 150px;
+    bottom: 150px;
+    right: 420px;
     min-width: 0;
-    min-height: 0;
+    max-width: none;
     margin: 0;
-    display: flex;
 }
 
+/* 生成设置面板：填满吸附区域，与历史记录面板顶部、底部对齐 */
 .main-section > .card {
-    flex: 1;
-    min-height: 0;
+    height: 100%;
     display: flex;
     flex-direction: column;
     margin-bottom: 0;
@@ -158,29 +133,30 @@ body {
     overflow-y: auto;
 }
 
-/* 结果展示框：吃掉卡片剩余高度，内容多了内部滚动 */
+/* 结果展示框撑开剩余空间，让面板更长 */
 .main-section .result-display {
     flex: 1;
-    min-height: 90px;
-    margin-top: 14px;
-    overflow-y: auto;
+    margin-top: 18px;
 }
 
-/* 历史记录面板：贴网页最右侧，满高，列表内部滚动 */
+/* 历史记录面板：固定吸附在浏览器窗口最右侧 */
 .sidebar {
     min-width: 0;
-    min-height: 0;
-    position: static;
-    width: auto;
+    position: fixed;
+    top: 150px;
+    right: 20px;
+    bottom: 150px;
+    width: 320px;
     padding: 0;
     display: flex;
     align-items: stretch;
+    z-index: 100;
 }
 
 .card {
     background: var(--card-bg);
     border-radius: 16px;
-    padding: 24px;
+    padding: 36px;
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
     backdrop-filter: blur(10px);
     margin-bottom: 20px;
@@ -191,11 +167,10 @@ body {
     margin-bottom: 0;
 }
 
-/* 右侧栏卡片随粘性容器高度，内部列表滚动 */
+/* 让右侧栏卡片填满高度，与左侧对齐 */
 .sidebar > .card {
     width: 100%;
-    flex: 1;
-    min-height: 0;
+    height: 100%;
     display: flex;
     flex-direction: column;
     margin-bottom: 0;
@@ -224,9 +199,9 @@ body {
 }
 
 .card-title {
-    font-size: 1.3rem;
-    margin-bottom: 14px;
-    padding-bottom: 10px;
+    font-size: 1.6rem;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -244,15 +219,10 @@ body {
     flex-wrap: wrap;
 }
 
-/* 生成类型只占窄窄一列，宽度让给右侧选项区 */
-.settings-row > .form-group {
-    flex: 0 0 104px;
-    min-width: 0;
-}
-
+.settings-row .form-group,
 .settings-row .options-panel {
     flex: 1;
-    min-width: 0;
+    min-width: 180px;
 }
 
 .settings-row .options-panel {
@@ -262,14 +232,14 @@ body {
 }
 
 .form-group {
-    margin-bottom: 14px;
+    margin-bottom: 22px;
 }
 
 label {
     display: block;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
     font-weight: 500;
-    font-size: 1rem;
+    font-size: 1.1rem;
 }
 
 .input-group {
@@ -288,10 +258,10 @@ input[type="password"],
 input[type="number"],
 select {
     width: 100%;
-    padding: 10px 14px;
+    padding: 14px 18px;
     border: 1px solid #ddd;
     border-radius: 8px;
-    font-size: 1rem;
+    font-size: 1.1rem;
     transition: border 0.3s ease;
 }
 
@@ -306,8 +276,8 @@ select:focus {
 
 .checkbox-group {
     display: flex;
-    gap: 16px;
-    margin: 10px 0;
+    gap: 24px;
+    margin: 18px 0;
     flex-wrap: wrap;
 }
 
@@ -315,7 +285,7 @@ select:focus {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 1rem;
+    font-size: 1.1rem;
     cursor: pointer;
 }
 
@@ -329,7 +299,7 @@ select:focus {
 
 /* 按钮 */
 .btn {
-    padding: 10px 18px;
+    padding: 13px 26px;
     border-radius: 8px;
     border: none;
     cursor: pointer;
@@ -341,7 +311,7 @@ select:focus {
     gap: 8px;
     white-space: nowrap;
     flex-shrink: 0;
-    font-size: 1rem;
+    font-size: 1.1rem;
 }
 
 .btn-primary { background: var(--primary); color: white; }
@@ -364,8 +334,8 @@ select:focus {
 /* 操作按钮行 */
 .actions {
     display: flex;
-    gap: 10px;
-    margin-top: 16px;
+    gap: 14px;
+    margin-top: 22px;
     flex-wrap: wrap;
 }
 
@@ -511,105 +481,6 @@ footer {
     font-size: 0.9rem;
 }
 
-/* 桌面一屏格局：整页锁在一屏内，不滚动页面（面板内部各自滚动） */
-@media (min-width: 901px) {
-    body {
-        height: 100vh;
-        overflow: hidden;
-        padding: 18px;
-    }
-
-    .container {
-        height: calc(100vh - 36px);
-    }
-
-    .site-footer {
-        margin-top: 12px;
-    }
-}
-
-/* 中等屏幕：人物栏空间不足，退回两栏并隐藏人物 */
-@media (max-width: 1150px) {
-    .person-overlay {
-        display: none;
-    }
-
-    .main-content {
-        grid-template-columns: minmax(0, 1fr) 300px;
-    }
-}
-
-/* 桌面：账号选项改两列排，压低设置区高度，矮屏也一屏放得下 */
-@media (min-width: 901px) {
-    #account-options {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0 22px;
-    }
-
-    #account-options .form-group {
-        min-width: 0;
-    }
-}
-
-/* 矮屏（如 Mac 缩放后的实际高度）：再收紧一档间距 */
-@media (min-width: 901px) and (max-height: 840px) {
-    body {
-        padding: 12px;
-    }
-
-    .container {
-        height: calc(100vh - 24px);
-    }
-
-    .card {
-        padding: 18px;
-    }
-
-    .card-title {
-        font-size: 1.15rem;
-        margin-bottom: 8px;
-        padding-bottom: 8px;
-    }
-
-    .form-group {
-        margin-bottom: 10px;
-    }
-
-    .checkbox-group {
-        margin: 6px 0;
-    }
-
-    .main-section .result-display {
-        min-height: 64px;
-    }
-
-    .site-footer {
-        margin-top: 8px;
-    }
-}
-
-/* 小笔记本 / 平板横屏：两栏变一栏，历史栏恢复普通流 */
-@media (max-width: 900px) {
-    .main-content {
-        grid-template-columns: 1fr;
-    }
-
-    .sidebar {
-        position: static;
-        max-height: none;
-        margin-top: 20px;
-    }
-
-    .sidebar > .card {
-        max-height: none;
-    }
-
-    .sidebar .history-list {
-        max-height: 300px;
-    }
-}
-
 /* 移动端适配 */
 @media (max-width: 768px) {
     .container {
@@ -669,13 +540,5 @@ footer {
     /* 移动端隐藏人物图层，避免遮挡内容 */
     .person-overlay {
         display: none;
-    }
-
-    .site-footer {
-        position: static;
-        transform: none;
-        width: auto;
-        max-width: none;
-        margin-top: 16px;
     }
 }
