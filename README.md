@@ -38,7 +38,7 @@ python3 -m http.server 8000
 | `index.html` | 页面结构 |
 | `app.js` | 全部生成逻辑 |
 | `style.css` | 样式 |
-| `chinese-words.json` | 中文词库（165） |
+| `chinese-words.json` | 中文词库（234，分类：甜系 154 / 酷飒 25 / 古风 20 / 中性 20 / 搞怪 15，页面可按风格筛选） |
 | `english-words.json` | 英文词库（175） |
 | `family-name.json` | 姓氏库（100） |
 | `Male-name.json` / `Female-name.json` | 男 / 女名字用字库 |

@@ -1,5 +1,5 @@
-// Service Worker：同源静态资源缓存优先，断网也能打开使用
-const CACHE_NAME = 'zhscq-v2';
+// Service Worker：页面/脚本/数据网络优先（保证更新及时），图片缓存优先，断网回退缓存
+const CACHE_NAME = 'zhscq-v3';
 const CORE_ASSETS = [
     './',
     'index.html',
@@ -37,16 +37,28 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
     const request = event.request;
     if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-    event.respondWith(
-        caches.match(request).then(cached => {
-            if (cached) return cached;
-            return fetch(request).then(response => {
+    const isImage = request.destination === 'image';
+    if (isImage) {
+        // 图片：缓存优先
+        event.respondWith(
+            caches.match(request).then(cached => cached || fetch(request).then(response => {
                 if (response && response.ok) {
                     const copy = response.clone();
                     caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
                 }
                 return response;
-            });
-        })
-    );
+            }))
+        );
+    } else {
+        // 页面 / 脚本 / 样式 / 数据：网络优先，拿到新版就更新缓存，断网用缓存
+        event.respondWith(
+            fetch(request).then(response => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+                }
+                return response;
+            }).catch(() => caches.match(request))
+        );
+    }
 });

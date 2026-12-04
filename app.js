@@ -17,7 +17,9 @@ const PLACEHOLDER_TEXT = '生成结果将显示在此处';
 const MAX_BATCH = 50;
 
 let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [];
+let chineseCategories = {};
 let pinyinMap = {};
+const STYLE_KEYS = ['cute', 'cool', 'classic', 'neutral', 'funny'];
 let currentResults = [];
 
 const recentlyUsed = {};
@@ -36,6 +38,7 @@ const dom = {
     numbersCheckbox: $('numbers'), doubleCheckbox: $('account-double'), pinyinCheckbox: $('account-pinyin'),
     separatorSelect: $('account-separator'), caseSelect: $('account-case'), digitsSelect: $('account-digits'),
     maxlengthSelect: $('account-maxlength'), presetSelect: $('account-preset'),
+    styleBoxes: { cute: $('style-cute'), cool: $('style-cool'), classic: $('style-classic'), neutral: $('style-neutral'), funny: $('style-funny') },
     batchCountInput: $('batch-count'), batchGenerateBtn: $('batch-generate'),
     accountBatchContainer: $('account-batch-container'),
 
@@ -162,13 +165,32 @@ async function fetchWordLibrary(url) {
 }
 
 async function loadWordLibraries() {
-    [chineseWords, englishWords, femaleNames, maleNames, familyNames] = await Promise.all([
-        fetchWordLibrary(CHINESE_WORDS_URL).then(data => data || DEFAULT_CHINESE_WORDS),
+    [englishWords, femaleNames, maleNames, familyNames] = await Promise.all([
         fetchWordLibrary(ENGLISH_WORDS_URL).then(data => data || DEFAULT_ENGLISH_WORDS),
         fetchWordLibrary(FEMALE_NAME_URL).then(data => data || DEFAULT_FEMALE_NAMES),
         fetchWordLibrary(MALE_NAME_URL).then(data => data || DEFAULT_MALE_NAMES),
         fetchWordLibrary(FAMILY_NAME_URL).then(data => data || DEFAULT_FAMILY_NAMES)
     ]);
+    // 中文词库是分类结构 {cute:[...], cool:[...], ...}，兼容旧版纯数组
+    chineseCategories = { cute: DEFAULT_CHINESE_WORDS };
+    try {
+        const r = await fetch(CHINESE_WORDS_URL);
+        if (r.ok) {
+            const data = await r.json();
+            if (Array.isArray(data) && data.length) {
+                chineseCategories = { cute: data };
+            } else if (data && typeof data === 'object') {
+                const cats = {};
+                for (const key of STYLE_KEYS) {
+                    if (Array.isArray(data[key]) && data[key].length) cats[key] = data[key];
+                }
+                if (Object.keys(cats).length) chineseCategories = cats;
+            }
+        }
+    } catch (e) {
+        console.error('中文词库加载失败:', e);
+    }
+    chineseWords = STYLE_KEYS.flatMap(key => chineseCategories[key] || []);
     // 拼音映射（词 -> 无声调拼音），加载失败时拼音模式自动回退为中文原文
     try {
         const r = await fetch(PINYIN_URL);
@@ -279,8 +301,14 @@ function generateRandomAccountString() {
     const sep = dom.separatorSelect.value;
     const parts = [];
     if (dom.chineseCheckbox.checked) {
-        parts.push(renderChineseWord(getUniqueRandomWord(chineseWords, 'chinese')));
-        if (dom.doubleCheckbox.checked) parts.push(renderChineseWord(getUniqueRandomWord(chineseWords, 'chinese')));
+        const pool = STYLE_KEYS.filter(key => dom.styleBoxes[key] && dom.styleBoxes[key].checked)
+            .flatMap(key => chineseCategories[key] || []);
+        if (!pool.length) {
+            showNotification('请至少选择一种中文风格', 'error');
+            return null;
+        }
+        parts.push(renderChineseWord(getUniqueRandomWord(pool, 'chinese')));
+        if (dom.doubleCheckbox.checked) parts.push(renderChineseWord(getUniqueRandomWord(pool, 'chinese')));
     }
     if (dom.englishCheckbox.checked) {
         parts.push(applyCase(getUniqueRandomWord(englishWords, 'english')));
@@ -297,11 +325,11 @@ function generateRandomAccountString() {
 
 // 平台预设：一键套用一组已验证可用的组合
 const PRESETS = {
-    game:     { label: '游戏 ID',   chinese: true,  english: false, numbers: true,  double: false, pinyin: false, separator: '',  case: 'lower',   digits: '4', maxlength: '16' },
-    enuser:   { label: '英文用户名', chinese: false, english: true,  numbers: true,  double: true,  pinyin: false, separator: '_', case: 'lower',   digits: '3', maxlength: '16' },
-    email:    { label: '邮箱前缀',   chinese: false, english: true,  numbers: false, double: true,  pinyin: false, separator: '.', case: 'lower',   digits: '3', maxlength: '20' },
-    nickname: { label: '中文昵称',   chinese: true,  english: false, numbers: false, double: true,  pinyin: false, separator: '',  case: 'lower',   digits: '3', maxlength: '0' },
-    pinyin:   { label: '拼音账号',   chinese: true,  english: false, numbers: true,  double: false, pinyin: true,  separator: '',  case: 'lower',   digits: '3', maxlength: '20' }
+    game:     { label: '游戏 ID',   chinese: true,  english: false, numbers: true,  double: false, pinyin: false, separator: '',  case: 'lower',   digits: '4', maxlength: '16', styles: ['cool'] },
+    enuser:   { label: '英文用户名', chinese: false, english: true,  numbers: true,  double: true,  pinyin: false, separator: '_', case: 'lower',   digits: '3', maxlength: '16', styles: [] },
+    email:    { label: '邮箱前缀',   chinese: false, english: true,  numbers: false, double: true,  pinyin: false, separator: '.', case: 'lower',   digits: '3', maxlength: '20', styles: [] },
+    nickname: { label: '中文昵称',   chinese: true,  english: false, numbers: false, double: true,  pinyin: false, separator: '',  case: 'lower',   digits: '3', maxlength: '0', styles: ['cute'] },
+    pinyin:   { label: '拼音账号',   chinese: true,  english: false, numbers: true,  double: false, pinyin: true,  separator: '',  case: 'lower',   digits: '3', maxlength: '20', styles: ['cute', 'cool', 'classic', 'neutral', 'funny'] }
 };
 
 function applyPreset() {
@@ -316,6 +344,11 @@ function applyPreset() {
     dom.caseSelect.value = preset.case;
     dom.digitsSelect.value = preset.digits;
     dom.maxlengthSelect.value = preset.maxlength;
+    if (preset.styles && preset.styles.length) {
+        for (const key of STYLE_KEYS) {
+            if (dom.styleBoxes[key]) dom.styleBoxes[key].checked = preset.styles.includes(key);
+        }
+    }
     showNotification(`已套用预设：${preset.label}`, 'info');
 }
 
