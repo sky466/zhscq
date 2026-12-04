@@ -39,6 +39,7 @@
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="account" checked> 账号</label>
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="name"> 姓名</label>
                             <label class="checkbox-item"><input type="radio" name="generation-type" value="password"> 密码</label>
+                            <label class="checkbox-item"><input type="radio" name="generation-type" value="pair"> 双生</label>
                         </div>
                     </div>
 
@@ -113,6 +114,11 @@
                                 <label for="custom-family-name">指定姓氏（留空随机，支持复姓）:</label>
                                 <input type="text" id="custom-family-name" maxlength="2" placeholder="如：王 / 欧阳">
                             </div>
+                            <div class="form-group compact">
+                                <label for="birth-input">出生时间（选填）:</label>
+                                <input type="datetime-local" id="birth-input">
+                            </div>
+                            <p class="hint" id="bazi-info"></p>
                             <div class="form-group" id="name-batch-container">
                                 <label for="name-batch-count">批量生成数量:</label>
                                 <div class="input-group">
@@ -147,6 +153,37 @@
                             </div>
                             <p class="hint">密码用浏览器安全随机数生成；为安全起见，密码不会写入历史记录和收藏。</p>
                         </div>
+
+                        <div id="pair-options" style="display: none;">
+                            <div class="form-group compact">
+                                <label for="pair-combo">组合:</label>
+                                <select id="pair-combo">
+                                    <option value="couple" selected>情侣（男女）</option>
+                                    <option value="brothers">兄弟（男男）</option>
+                                    <option value="sisters">姐妹（女女）</option>
+                                    <option value="twins">双胞胎（同性别）</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>方式:</label>
+                                <div class="checkbox-group">
+                                    <label class="checkbox-item"><input type="checkbox" id="pair-share" checked> 共享字</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="pair-match" checked> 对仗</label>
+                                    <label class="checkbox-item"><input type="checkbox" id="pair-same-surname" checked> 同姓</label>
+                                </div>
+                            </div>
+                            <div class="form-group compact">
+                                <label for="pair-family">指定姓氏（留空随机）:</label>
+                                <input type="text" id="pair-family" maxlength="2" placeholder="如：沈 / 欧阳">
+                            </div>
+                            <div class="form-group" id="pair-batch-container">
+                                <label for="pair-batch-count">批量生成数量:</label>
+                                <div class="input-group">
+                                    <input type="number" id="pair-batch-count" min="1" max="50" value="5">
+                                    <button class="btn btn-primary" id="pair-batch-generate">批量</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     </div>
                 </div>
@@ -157,8 +194,18 @@
 
     </div>
 
+    <div class="score-modal" id="score-modal" style="display: none;">
+        <div class="score-card">
+            <div id="score-content"></div>
+            <div class="actions">
+                <button class="btn btn-primary" id="score-close">关闭</button>
+            </div>
+        </div>
+    </div>
+
     <div class="notification" id="notification"><i class="fas fa-check-circle"></i><span id="notification-text">操作成功</span></div>
 
+    <script src="bazi.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

@@ -1,10 +1,11 @@
 // Service Worker：页面/脚本/数据网络优先（保证更新及时），图片缓存优先，断网回退缓存
-const CACHE_NAME = 'zhscq-v12';
+const CACHE_NAME = 'zhscq-v13';
 const CORE_ASSETS = [
     './',
     'index.html',
     'style.css',
     'app.js',
+    'bazi.js',
     'manifest.json',
     'chinese-words.json',
     'english-words.json',

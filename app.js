@@ -61,6 +61,12 @@ const dom = {
     nameBatchGenerateBtn: $('name-batch-generate'),
     nameBatchContainer: $('name-batch-container'),
 
+    birthInput: $('birth-input'), baziInfo: $('bazi-info'),
+    pairOptions: $('pair-options'), pairCombo: $('pair-combo'),
+    pairShare: $('pair-share'), pairMatch: $('pair-match'), pairSameSurname: $('pair-same-surname'),
+    pairFamily: $('pair-family'), pairBatchCountInput: $('pair-batch-count'), pairBatchGenerateBtn: $('pair-batch-generate'),
+    scoreModal: $('score-modal'), scoreContent: $('score-content'), scoreClose: $('score-close'),
+
     // Containers
     accountOptions: $('account-options'), nameOptions: $('name-options'), passwordOptions: $('password-options'),
     generationTypeRadios: document.querySelectorAll('input[name="generation-type"]')
@@ -113,6 +119,16 @@ function saveLocalData() {
 function setupEventListeners() {
     dom.generateBtn.addEventListener('click', handleGenerate);
     dom.batchGenerateBtn.addEventListener('click', () => batchGenerate('account'));
+    if (dom.pairBatchGenerateBtn) dom.pairBatchGenerateBtn.addEventListener('click', () => batchGenerate('pair'));
+    if (dom.birthInput) dom.birthInput.addEventListener('change', updateBazi);
+    if (dom.scoreClose) dom.scoreClose.addEventListener('click', () => { dom.scoreModal.style.display = 'none'; });
+    if (dom.scoreModal) dom.scoreModal.addEventListener('click', e => {
+        if (e.target === dom.scoreModal) dom.scoreModal.style.display = 'none';
+    });
+    dom.resultDisplay.addEventListener('click', e => {
+        const line = e.target.closest('.result-line');
+        if (line) showScore(line.textContent);
+    });
     dom.nameBatchGenerateBtn.addEventListener('click', () => batchGenerate('name'));
     dom.pwdBatchGenerateBtn.addEventListener('click', () => batchGenerate('password'));
     dom.presetSelect.addEventListener('change', applyPreset);
@@ -137,23 +153,41 @@ function toggleGeneratorMode(event) {
     dom.accountOptions.style.display = (mode === 'account') ? '' : 'none';
     dom.nameOptions.style.display = (mode === 'name') ? 'block' : 'none';
     dom.passwordOptions.style.display = (mode === 'password') ? 'block' : 'none';
+    if (dom.pairOptions) dom.pairOptions.style.display = (mode === 'pair') ? 'block' : 'none';
     setResults([]);
     updateUI();
 }
 
 function setResults(items) {
     currentResults = items;
-    dom.resultDisplay.textContent = items.length ? items.join('\n') : PLACEHOLDER_TEXT;
+    if (!items.length) {
+        dom.resultDisplay.style.flexDirection = '';
+        dom.resultDisplay.textContent = PLACEHOLDER_TEXT;
+    } else if (currentMode() === 'password') {
+        dom.resultDisplay.style.flexDirection = '';
+        dom.resultDisplay.textContent = items.join('\n');
+    } else {
+        // 非密码结果逐行渲染，点击任意一行出测评
+        dom.resultDisplay.style.flexDirection = 'column';
+        dom.resultDisplay.textContent = '';
+        items.forEach(item => {
+            const line = document.createElement('div');
+            line.className = 'result-line';
+            line.textContent = item;
+            line.title = '点击测评';
+            dom.resultDisplay.appendChild(line);
+        });
+    }
     updateFavoriteUI();
 }
 
 function handleGenerate() {
     const mode = currentMode();
-    const item = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword }[mode]();
+    const item = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword, pair: generatePairString }[mode]();
     if (item === null) return; // 校验失败，生成函数已弹出错误提示
     setResults([item]);
     if (mode !== 'password') addToHistory([item]); // 密码不落本地存储
-    showNotification({ account: '账号已生成', name: '姓名已生成', password: '密码已生成' }[mode]);
+    showNotification({ account: '账号已生成', name: '姓名已生成', password: '密码已生成', pair: '双生名已生成' }[mode]);
 }
 
 async function fetchWordLibrary(url) {
@@ -571,6 +605,14 @@ function craftGivenName(genderType, length, familyName) {
     const pool = all.filter(ch => (chars[ch].g === want || chars[ch].g === 'n') && !NAME_CRAFT_BAD.has(ch));
     if (pool.length < 2) return null;
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    // 八字补益：目标五行的字组成优先池，约 3/4 概率从优先池取字
+    let elPool = null;
+    if (currentBazi) {
+        const targets = currentBazi.missing.length ? currentBazi.missing : currentBazi.weakest;
+        const filtered = pool.filter(ch => targets.includes(chars[ch].e));
+        if (filtered.length >= 2) elPool = filtered;
+    }
+    const pickChar = () => (elPool && Math.random() < 0.75) ? pick(elPool) : pick(pool);
     const isPing = t => t === 1 || t === 2;
     const surnameTone = (nameCharData.surnames && nameCharData.surnames[familyName])
         ? nameCharData.surnames[familyName].t
@@ -584,7 +626,7 @@ function craftGivenName(genderType, length, familyName) {
 
     if (length === 1) {
         for (let i = 0; i < 25; i++) {
-            const ch = pick(pool);
+            const ch = pickChar();
             if (recent.includes(ch)) continue;
             if (surnameTone !== null && chars[ch].t === surnameTone && i < 18) continue; // 优先与姓不同调
             register(ch);
@@ -593,8 +635,8 @@ function craftGivenName(genderType, length, familyName) {
         return pick(pool);
     }
     for (let attempt = 0; attempt < 60; attempt++) {
-        const c1 = pick(pool);
-        const c2 = pick(pool);
+        const c1 = pickChar();
+        const c2 = pickChar();
         if (c2 === c1) continue;
         const t1 = chars[c1].t, t2 = chars[c2].t;
         if (surnameTone !== null && t1 === surnameTone && t2 === surnameTone) continue; // 三字同调淘汰
@@ -608,6 +650,187 @@ function craftGivenName(genderType, length, familyName) {
         }
     }
     return null;
+}
+
+// ===== 八字五行（离线，bazi.js 计算） =====
+let currentBazi = null;
+
+function updateBazi() {
+    const v = dom.birthInput ? dom.birthInput.value : '';
+    if (!v || !window.Bazi) { currentBazi = null; if (dom.baziInfo) dom.baziInfo.textContent = ''; return; }
+    const date = new Date(v);
+    if (isNaN(date.getTime())) { currentBazi = null; if (dom.baziInfo) dom.baziInfo.textContent = ''; return; }
+    const r = window.Bazi.compute(date);
+    currentBazi = r;
+    const countsText = ['木', '火', '土', '金', '水'].map(e => `${e}${r.counts[e]}`).join(' ');
+    const targets = r.missing.length ? r.missing : r.weakest;
+    const lackText = r.missing.length ? `缺${r.missing.join('、')}` : `${r.weakest.join('、')}偏弱`;
+    if (dom.baziInfo) {
+        dom.baziInfo.textContent = `八字：${r.text.join(' ')}｜五行：${countsText}，${lackText}。勾「造名」后会自动多用${targets.join('、')}属性的字。`;
+    }
+}
+
+// ===== 双生名（离线）：共享字 / 对仗两种呼应方式 =====
+const PAIR_MATCH_TABLE = [['星', '月'], ['山', '海'], ['日', '月'], ['风', '云'], ['晨', '夕'], ['春', '秋'], ['南', '北'], ['清', '澈'], ['文', '武'], ['冰', '雪'], ['青', '蓝'], ['思', '念'], ['山', '水'], ['江', '海'], ['光', '影'], ['书', '琴'], ['诗', '酒'], ['天', '地'], ['左', '右'], ['长', '安']];
+
+function pairPoolFor(gender) {
+    const chars = nameCharData.chars || {};
+    return Object.keys(chars).filter(ch => (chars[ch].g === gender || chars[ch].g === 'n') && !NAME_CRAFT_BAD.has(ch));
+}
+
+function generatePairString() {
+    const chars = nameCharData.chars || {};
+    if (!Object.keys(chars).length) {
+        showNotification('造名数据未加载完成，请稍后再试', 'error');
+        return null;
+    }
+    if (!dom.pairShare.checked && !dom.pairMatch.checked) {
+        showNotification('请至少选择一种方式', 'error');
+        return null;
+    }
+    const combo = dom.pairCombo.value;
+    let g1, g2;
+    if (combo === 'couple') { g1 = 'm'; g2 = 'f'; }
+    else if (combo === 'brothers') { g1 = 'm'; g2 = 'm'; }
+    else if (combo === 'sisters') { g1 = 'f'; g2 = 'f'; }
+    else { g1 = g2 = Math.random() < 0.5 ? 'm' : 'f'; }
+    const custom = dom.pairFamily.value.trim();
+    const surname1 = custom || getUniqueRandomWord(familyNames, 'family');
+    const surname2 = dom.pairSameSurname.checked ? surname1 : (custom || getUniqueRandomWord(familyNames, 'family'));
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const useShare = dom.pairShare.checked && (!dom.pairMatch.checked || Math.random() < 0.5);
+    let given1, given2;
+    if (useShare) {
+        const neutral = Object.keys(chars).filter(ch => chars[ch].g === 'n' && !NAME_CRAFT_BAD.has(ch));
+        const shared = pick(neutral.length ? neutral : pairPoolFor(g1));
+        const a = pick(pairPoolFor(g1).filter(ch => ch !== shared));
+        const b = pick(pairPoolFor(g2).filter(ch => ch !== shared && ch !== a));
+        if (Math.random() < 0.5) { given1 = shared + a; given2 = shared + b; }
+        else { given1 = a + shared; given2 = b + shared; }
+    } else {
+        const table = PAIR_MATCH_TABLE.filter(([x, y]) => chars[x] && chars[y]);
+        if (!table.length) return null;
+        const [x, y] = pick(table);
+        const a = pick(pairPoolFor(g1).filter(ch => ch !== x));
+        const b = pick(pairPoolFor(g2).filter(ch => ch !== y));
+        if (Math.random() < 0.5) { given1 = x + a; given2 = y + b; }
+        else { given1 = a + x; given2 = b + y; }
+    }
+    return `${surname1}${given1} / ${surname2}${given2}`;
+}
+
+// ===== 测评（离线）：音韵 / 谐音 / 独特性 / 寓意 + 五格参考 =====
+const SCORE_BAD_PY = ['shabi', 'sima', 'wangba', 'jianren', 'chusheng', 'bendan', 'shagua', 'erbi', 'hunqiu', 'dashabi'];
+const SCORE_COMMON = new Set('伟强芳娜敏静磊洋艳杰涛明华建国志军平刚勇娟霞丽红梅玉兰凤云波宁安玲秀英慧巧美淑惠珠翠雅芝萍娥芬芳燕彩春菊洁琳素莲真环雪荣爱香月莺媛瑞凡佳嘉琼勤珍贞莉桂娣叶璧璐娅琦晶妍茜秋珊莎锦黛青倩婷姣婉娴瑾颖露瑶怡婵雁蓓纨仪丹蓉眉君琴蕊薇菁梦岚苑婕馨瑗琰韵融园艺咏卿聪澜纯毓悦昭冰爽琬茗羽希'.split(''));
+const SCORE_POS_GROUPS = new Set(['jade', 'virtue', 'sky', 'nature', 'flora', 'water', 'emotion', 'gem', 'fire', 'time', 'color', 'weather', 'animal', 'motion']);
+
+function scoreCharInfo(ch) {
+    if (nameCharData.chars && nameCharData.chars[ch]) return nameCharData.chars[ch];
+    if (charData[ch]) {
+        const c = charData[ch];
+        return { t: c.t, y: c.y, grp: c.g, e: null, k: null };
+    }
+    return null;
+}
+
+function scoreName(full) {
+    const surnames = nameCharData.surnames || {};
+    let surname = '', given = full;
+    if (full.length >= 3 && surnames[full.slice(0, 2)]) { surname = full.slice(0, 2); given = full.slice(2); }
+    else if (surnames[full[0]]) { surname = full[0]; given = full.slice(1); }
+    if (!given) { given = surname; surname = ''; }
+    const gChars = [...given];
+    const infos = gChars.map(scoreCharInfo);
+    const sInfos = surname ? [...surname].map(scoreCharInfo) : [];
+
+    let toneScore = 12;
+    const allTones = [...sInfos, ...infos].map(i => i && i.t).filter(t => t);
+    const gTones = infos.map(i => i && i.t).filter(t => t);
+    if (allTones.length >= 2) {
+        if (!allTones.every(t => t === allTones[0])) toneScore += 8;
+        const ping = allTones.map(t => t === 1 || t === 2);
+        if (ping.includes(true) && ping.includes(false)) toneScore += 7;
+        if (gTones.length === 2 && gTones[0] !== gTones[1]) toneScore += 3;
+    }
+    toneScore = Math.min(30, toneScore);
+
+    let harmScore = 25;
+    const gPy = infos.map(i => i && i.y).filter(Boolean).join('');
+    if (gPy && SCORE_BAD_PY.some(b => gPy.includes(b))) harmScore -= 18;
+    if (gChars.some(ch => '屎死病傻'.includes(ch))) harmScore -= 15;
+    harmScore = Math.max(2, harmScore);
+
+    let uniqScore = 20;
+    for (const ch of gChars) if (SCORE_COMMON.has(ch)) uniqScore -= 7;
+    uniqScore = Math.max(4, uniqScore);
+
+    let meanScore = 0;
+    const per = 25 / Math.max(1, gChars.length);
+    infos.forEach(info => { meanScore += info ? (SCORE_POS_GROUPS.has(info.grp) ? per : per * 0.55) : per * 0.4; });
+    meanScore = Math.round(Math.min(25, meanScore));
+
+    let wuge = null;
+    const sData = surname ? surnames[surname] : null;
+    const gKs = gChars.map(ch => (nameCharData.chars[ch] || {}).k);
+    if (sData && sData.k && gKs.every(Boolean)) {
+        const surTotal = sData.k + (sData.k2 || 0);
+        const givenTotal = gKs.reduce((a, b) => a + b, 0);
+        const ren = (sData.k2 || sData.k) + gKs[0];
+        wuge = {
+            tian: surname.length === 2 ? surTotal : surTotal + 1,
+            ren,
+            di: givenTotal + (gChars.length === 1 ? 1 : 0),
+            wai: surTotal + givenTotal - ren + 1,
+            zong: surTotal + givenTotal
+        };
+    }
+    return { full, toneScore, harmScore, uniqScore, meanScore, total: toneScore + harmScore + uniqScore + meanScore, wuge };
+}
+
+function showScore(text) {
+    if (!dom.scoreModal || !dom.scoreContent) return;
+    const parts = text.includes(' / ') ? text.split(' / ').map(s => s.trim()).filter(Boolean) : [text];
+    dom.scoreContent.textContent = '';
+    parts.forEach(p => {
+        const r = scoreName(p);
+        const block = document.createElement('div');
+        const h = document.createElement('h3');
+        h.textContent = r.full;
+        block.appendChild(h);
+        const tot = document.createElement('div');
+        tot.className = 'score-total';
+        tot.textContent = `${r.total} 分`;
+        block.appendChild(tot);
+        const rows = [['音韵', r.toneScore, 30], ['谐音', r.harmScore, 25], ['独特性', r.uniqScore, 20], ['寓意', r.meanScore, 25]];
+        rows.forEach(([label, score, max]) => {
+            const row = document.createElement('div');
+            row.className = 'score-row';
+            const name = document.createElement('span');
+            name.className = 'score-name';
+            name.textContent = label;
+            const bar = document.createElement('span');
+            bar.className = 'score-bar';
+            const fill = document.createElement('i');
+            fill.style.width = `${Math.round(score * 100 / max)}%`;
+            bar.appendChild(fill);
+            const val = document.createElement('span');
+            val.textContent = `${score}/${max}`;
+            row.appendChild(name); row.appendChild(bar); row.appendChild(val);
+            block.appendChild(row);
+        });
+        if (r.wuge) {
+            const w = document.createElement('p');
+            w.className = 'score-note';
+            w.textContent = `五格参考：天格${r.wuge.tian} 人格${r.wuge.ren} 地格${r.wuge.di} 外格${r.wuge.wai} 总格${r.wuge.zong}（笔画按简体字形计）`;
+            block.appendChild(w);
+        }
+        dom.scoreContent.appendChild(block);
+    });
+    const note = document.createElement('p');
+    note.className = 'score-note';
+    note.textContent = '音韵按普通话声调平仄，谐音按拼音比对常见不雅谐音，独特性按名字用字常见度，寓意按字义类别。纯本地计算，仅供娱乐参考。';
+    dom.scoreContent.appendChild(note);
+    dom.scoreModal.style.display = 'flex';
 }
 
 function generateRandomNameString() {
@@ -665,9 +888,9 @@ function clampBatchCount(input) {
 
 // 批量生成内部去重，尽量凑满请求数量
 function batchGenerate(mode) {
-    const countInput = { account: dom.batchCountInput, name: dom.nameBatchCountInput, password: dom.pwdBatchCountInput }[mode];
+    const countInput = { account: dom.batchCountInput, name: dom.nameBatchCountInput, password: dom.pwdBatchCountInput, pair: dom.pairBatchCountInput }[mode];
     const count = clampBatchCount(countInput);
-    const gen = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword }[mode];
+    const gen = { account: generateRandomAccountString, name: generateRandomNameString, password: generatePassword, pair: generatePairString }[mode];
     const seen = new Set();
     const items = [];
     let attempts = 0;
@@ -679,7 +902,7 @@ function batchGenerate(mode) {
     }
     setResults(items);
     if (mode !== 'password') addToHistory(items); // 密码不落本地存储
-    showNotification(`已生成${items.length}个${{ account: '账号', name: '姓名', password: '密码' }[mode]}`);
+    showNotification(`已生成${items.length}个${{ account: '账号', name: '姓名', password: '密码', pair: '双生名' }[mode]}`);
 }
 
 function addToHistory(items) {
