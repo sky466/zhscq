@@ -1,5 +1,5 @@
 // Service Worker：页面/脚本/数据网络优先（保证更新及时），图片缓存优先，断网回退缓存
-const CACHE_NAME = 'zhscq-v16';
+const CACHE_NAME = 'zhscq-v17';
 const CORE_ASSETS = [
     './',
     'index.html',
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
     'pinyin.json',
     'char-data.json',
     'name-char-data.json',
+    'given-names.json',
     'images/icon-192.png',
     'images/icon-512.png',
     'images/bg_clean.png',

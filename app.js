@@ -16,7 +16,7 @@ const DEFAULT_FEMALE_NAMES = ['芳', '秀', '娜', '静', '丽', '敏', '艳', '
 const PLACEHOLDER_TEXT = '生成结果将显示在此处（生成后点击任意一行可测评）';
 const MAX_BATCH = 50;
 
-let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [];
+let history = [], favorites = [], chineseWords = [], englishWords = [], femaleNames = [], maleNames = [], familyNames = [], givenNamesPool = [];
 let chineseCategories = {};
 let pinyinMap = {};
 let charData = {};
@@ -280,6 +280,8 @@ async function loadWordLibraries() {
         fetchWordLibrary(MALE_NAME_URL).then(data => data || DEFAULT_MALE_NAMES),
         fetchWordLibrary(FAMILY_NAME_URL).then(data => data || DEFAULT_FAMILY_NAMES)
     ]);
+    // 典籍双字名库（整名入池，男性向）：加载失败则为空，不影响其他功能
+    givenNamesPool = (await fetchWordLibrary('given-names.json')) || [];
     // 中文词库是分类结构 {cute:[...], cool:[...], ...}，兼容旧版纯数组
     chineseCategories = { cute: DEFAULT_CHINESE_WORDS };
     try {
@@ -939,6 +941,10 @@ function generateRandomNameString() {
 
     if (dom.nameCraftCheckbox && dom.nameCraftCheckbox.checked) {
         givenName = craftGivenName(genderType, length, familyName) ?? '';
+    }
+    // 典籍名库：双字男名约 40% 概率整名取用（造名模式优先，不走此路）
+    if (!givenName && length === 2 && genderType === 'male' && givenNamesPool.length && Math.random() < 0.4) {
+        givenName = getUniqueRandomWord(givenNamesPool, 'givenPool');
     }
     if (!givenName && length === 1) {
         givenName = getUniqueRandomWord(nameList, genderType);
