@@ -130,7 +130,7 @@ function setupEventListeners() {
 
 function toggleGeneratorMode(event) {
     const mode = event.target.value;
-    dom.accountOptions.style.display = (mode === 'account') ? 'block' : 'none';
+    dom.accountOptions.style.display = (mode === 'account') ? '' : 'none';
     dom.nameOptions.style.display = (mode === 'name') ? 'block' : 'none';
     dom.passwordOptions.style.display = (mode === 'password') ? 'block' : 'none';
     setResults([]);
